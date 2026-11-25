@@ -161,7 +161,9 @@
 
                                         <div class="invoice-details modern-details">
                                             <div class="detail-box">
-                                                <span class="value">فاتورة مبيعات</span>
+                                                <span class="value">فاتورة مبيعات
+                                                    <span class="badge {{ $sale_invoice->sale_type === 'retail' ? 'badge-warning' : 'badge-light' }} d-print-none ml-2">{{ $sale_invoice->sale_type === 'retail' ? 'قطاعي' : 'جملة' }}</span>
+                                                </span>
                                             </div>
                                             <div class="detail-box">
                                                 <span class="label">رقم الفاتورة</span>

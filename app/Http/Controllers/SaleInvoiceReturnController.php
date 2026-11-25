@@ -32,12 +32,14 @@ class SaleInvoiceReturnController extends Controller
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
         $products = Product::with('stocks', 'units')->take(7)->inRandomOrder()->get();
-        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products'));
+        $saleType = $request->input('type') === 'retail' ? 'retail' : 'wholesale';
+        return view('sale_return.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'saleType'));
     }
 
     public function store(StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
         try {
+            $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
             DB::beginTransaction();
             $invoice_number = SaleInvoiceReturn::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
@@ -71,6 +73,7 @@ class SaleInvoiceReturnController extends Controller
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
                     'sale_invoice_id' => $request->sale_invoice_id,
+                    'sale_type' => $saleType,
                 ],
             );
 
@@ -91,7 +94,10 @@ class SaleInvoiceReturnController extends Controller
 
                 $product = Product::whereId($product_id)->first();
                 $product_unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $repCut += (float) $request->qty[$index] * (float) ($product_unit->pivot->rep_cut ?? 0);
+                $unitRepCut = $saleType === 'retail'
+                    ? ($product_unit->pivot->retail_rep_cut ?? 0)
+                    : ($product_unit->pivot->rep_cut ?? 0);
+                $repCut += (float) $request->qty[$index] * (float) $unitRepCut;
                 $qty = ($request->qty[$index] + $request->bounce[$index]) * $product_unit->pivot->conversion_factor;
 
                 $productStock = $product->stocks()->where('stock_id', $request->stock_id)->first();
@@ -169,7 +175,7 @@ class SaleInvoiceReturnController extends Controller
                 ? 'تعذر حفظ الفاتورة بسبب تزامن العمليات، حاول مرة اخرى.'
                 : $exception->getMessage();
             return redirect()
-                ->route('sale_invoice_return.create')
+                ->route('sale_invoice_return.create', ['type' => $saleType])
                 ->withErrors(['error' => $message])
                 ->withInput();
         }
@@ -227,6 +233,7 @@ class SaleInvoiceReturnController extends Controller
             $originalRepresentativeId = $sale_invoice_return->representative_id;
             $originalUserId = $sale_invoice_return->user_id;
             $originalSaleInvoiceId = $sale_invoice_return->sale_invoice_id;
+            $originalSaleType = $sale_invoice_return->sale_type ?: 'wholesale';
             $invoice_number = $sale_invoice_return->invoice_number;
             $sale_invoice_return->delete();
 
@@ -260,6 +267,7 @@ class SaleInvoiceReturnController extends Controller
                     'user_id' => $originalUserId,
                     'branch_id' => session('branch_id'),
                     'sale_invoice_id' => $originalSaleInvoiceId,
+                    'sale_type' => $originalSaleType,
                 ],
             );
 
@@ -280,7 +288,10 @@ class SaleInvoiceReturnController extends Controller
 
                 $product = Product::whereId($product_id)->first();
                 $unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $repCut += (float) $request->qty[$index] * (float) ($unit->pivot->rep_cut ?? 0);
+                $unitRepCut = $originalSaleType === 'retail'
+                    ? ($unit->pivot->retail_rep_cut ?? 0)
+                    : ($unit->pivot->rep_cut ?? 0);
+                $repCut += (float) $request->qty[$index] * (float) $unitRepCut;
                 $stock = $product->stocks()->where('stock_id', $request->stock_id)->first();
 
                 $qty = ($request->qty[$index] + $request->bounce[$index]) * $unit->pivot->conversion_factor;

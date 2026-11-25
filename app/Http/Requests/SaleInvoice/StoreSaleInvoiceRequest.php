@@ -23,6 +23,7 @@ class StoreSaleInvoiceRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'sale_type' => 'nullable|in:wholesale,retail',
             'customer_id' => 'nullable|exists:tree4s,id',
             'invoice_number' => 'required|numeric',
             'date' => 'required|date',
@@ -60,6 +61,7 @@ class StoreSaleInvoiceRequest extends FormRequest
     public function messages(): array
     {
         return [
+            'sale_type.in' => 'نوع الفاتورة غير صالح.',
             'customer_id.exists' => 'العميل المحدد غير موجود في النظام.',
 
             'invoice_number.required' => 'يجب إدخال رقم الفاتورة.',

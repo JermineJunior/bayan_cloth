@@ -29,7 +29,7 @@ class SaleInvoiceContoller extends Controller
         return view('sale.index', compact('sale_invoices'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $results = [];
         $invoice_number = SaleInvoice::where('branch_id', session('branch_id'))->max('invoice_number') + 1;
@@ -39,8 +39,9 @@ class SaleInvoiceContoller extends Controller
         $safes = Tree4::where('tree3_code', '1202')->get();
         $banks = Tree4::where('tree3_code', '1203')->get();
         $products = Product::with('stocks', 'units')->available()->inRandomOrder()->get();
+        $saleType = $request->input('type') === 'retail' ? 'retail' : 'wholesale';
 
-        return view('sale.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products'));
+        return view('sale.create', compact('customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'saleType'));
     }
 
     public function return_create(SaleInvoice $sale_invoice): View
@@ -60,13 +61,15 @@ class SaleInvoiceContoller extends Controller
         $banks = Tree4::where('tree3_code', '1203')->get();
         $products = Product::with('stocks', 'units')->take(7)->inRandomOrder()->get();
         $productIds = $sourceInvoice->details->pluck('product_id')->unique()->values()->all();
+        $saleType = $sourceInvoice->sale_type === 'retail' ? 'retail' : 'wholesale';
 
-        return view('sale_return.create', compact('sourceInvoice', 'customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'productIds'));
+        return view('sale_return.create', compact('sourceInvoice', 'customers', 'representatives', 'invoice_number', 'stocks', 'safes', 'banks', 'products', 'productIds', 'saleType'));
     }
 
     public function store(StoreSaleInvoiceRequest $request): View|RedirectResponse
     {
         try {
+            $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
             DB::beginTransaction();
             $invoice_number = SaleInvoice::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
             $invoice_status = $request->deferend_amount != '0.00' ? 0 : 1;
@@ -98,6 +101,7 @@ class SaleInvoiceContoller extends Controller
                     'note' => $request->note,
                     'branch_id' => session('branch_id'),
                     'user_id' => Auth::id(),
+                    'sale_type' => $saleType,
                 ],
             );
 
@@ -118,14 +122,17 @@ class SaleInvoiceContoller extends Controller
                 );
                 $product = Product::whereId($product_id)->first();
                 $product_unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $repCut += (float) $request->qty[$index] * (float) ($product_unit->pivot->rep_cut ?? 0);
+                $unitRepCut = $saleType === 'retail'
+                    ? ($product_unit->pivot->retail_rep_cut ?? 0)
+                    : ($product_unit->pivot->rep_cut ?? 0);
+                $repCut += (float) $request->qty[$index] * (float) $unitRepCut;
                 $qty = ($request->qty[$index] + $request->bounce[$index]) * $product_unit->pivot->conversion_factor;
                 $productStock = $product->stocks()->where('stock_id', $request->stock_id[$index])->first();
                 $availableQty = $productStock ? $productStock->pivot->quantity : 0;
                 if ($qty > $availableQty) {
                     DB::rollBack();
                     return redirect()
-                        ->route('sale_invoice.create')
+                        ->route('sale_invoice.create', ['type' => $saleType])
                         ->withErrors(['error' => 'الكمية باحد المنتجات أكبر من الكمية الموجودة في المخزن.']);
                 }
 
@@ -202,7 +209,7 @@ class SaleInvoiceContoller extends Controller
                 ? 'تعذر حفظ الفاتورة بسبب تزامن العمليات، حاول مرة اخرى.'
                 : $exception->getMessage();
             return redirect()
-                ->route('sale_invoice.create')
+                ->route('sale_invoice.create', ['type' => $saleType])
                 ->withErrors(['error' => $message])
                 ->withInput();
         }
@@ -282,6 +289,7 @@ class SaleInvoiceContoller extends Controller
             $originalDeliveryCost = $sale_invoice->delivery_cost;
             $originalRepresentativeId = $sale_invoice->representative_id;
             $originalUserId = $sale_invoice->user_id;
+            $originalSaleType = $sale_invoice->sale_type ?: 'wholesale';
             $invoice_number = $sale_invoice->invoice_number;
             $sale_invoice->delete();
 
@@ -311,6 +319,7 @@ class SaleInvoiceContoller extends Controller
                 'note' => $request->note,
                 'branch_id' => session('branch_id'),
                 'user_id' => $originalUserId,
+                'sale_type' => $originalSaleType,
             ]);
 
             $repCut = 0;
@@ -329,7 +338,10 @@ class SaleInvoiceContoller extends Controller
 
                 $product = Product::with(['stocks', 'units'])->find($product_id);
                 $unit = $product->units()->where('unit_id', $request->unit_id[$index])->first();
-                $repCut += (float) $request->qty[$index] * (float) ($unit->pivot->rep_cut ?? 0);
+                $unitRepCut = $originalSaleType === 'retail'
+                    ? ($unit->pivot->retail_rep_cut ?? 0)
+                    : ($unit->pivot->rep_cut ?? 0);
+                $repCut += (float) $request->qty[$index] * (float) $unitRepCut;
                 $stock = $product->stocks()->where('stock_id', $request->stock_id[$index])->first();
 
                 $qty = ($request->qty[$index] + $request->bounce[$index]) * $unit->pivot->conversion_factor;
@@ -459,6 +471,7 @@ class SaleInvoiceContoller extends Controller
             });
         }
 
+        $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
         $availableOnly = $request->boolean('available');
 
         $product = $availableOnly
@@ -475,6 +488,15 @@ class SaleInvoiceContoller extends Controller
                 'success' => false,
                 'message' => 'هذا المنتج غير متوفر .',
             ]);
+        }
+
+        if ($saleType === 'retail') {
+            $retailMarkup = branchRetailMarkup();
+            if ($retailMarkup != 0) {
+                $product->units->each(function ($unit) use ($retailMarkup) {
+                    $unit->pivot->price = round((float) $unit->pivot->price + $retailMarkup, 2);
+                });
+            }
         }
 
         $isInInvoice = $productIds->contains($product->id);

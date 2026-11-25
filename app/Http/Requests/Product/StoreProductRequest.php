@@ -58,6 +58,7 @@ class StoreProductRequest extends FormRequest
             'units.*.price' => 'nullable|numeric|min:0',
             'units.*.price_purchase' => 'nullable|numeric|min:0',
             'units.*.rep_cut' => 'nullable|numeric|min:0',
+            'units.*.retail_rep_cut' => 'nullable|numeric|min:0',
         ];
     }
 
@@ -81,6 +82,8 @@ class StoreProductRequest extends FormRequest
             'units.*.price.min' => 'سعر البيع يجب أن يكون أكبر من أو يساوي صفر.',
             'units.*.price_purchase.numeric' => 'سعر الشراء يجب أن يكون رقمًا.',
             'units.*.price_purchase.min' => 'سعر الشراء يجب أن يكون أكبر من أو يساوي صفر.',
+            'units.*.retail_rep_cut.numeric' => 'عمولة المندوب (قطاعي) يجب أن تكون رقمًا.',
+            'units.*.retail_rep_cut.min' => 'عمولة المندوب (قطاعي) يجب أن تكون أكبر من أو تساوي صفر.',
         ];
     }
 }

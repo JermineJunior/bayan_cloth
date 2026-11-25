@@ -62,6 +62,7 @@ class ProductController extends Controller
                         'conversion_factor' => $unit['conversion_factor'],
                         'price_purchase' => $unit['price_purchase'] ?? 0,
                         'rep_cut' => $unit['rep_cut'] ?? 0,
+                        'retail_rep_cut' => $unit['retail_rep_cut'] ?? 0,
                     ],
                 ];
             });
@@ -165,6 +166,7 @@ class ProductController extends Controller
                             'conversion_factor' => $unit['conversion_factor'],
                             'price_purchase' => $unit['price_purchase'] ?? 0,
                             'rep_cut' => $unit['rep_cut'] ?? 0,
+                            'retail_rep_cut' => $unit['retail_rep_cut'] ?? 0,
                         ],
                     ];
                 })
@@ -273,6 +275,15 @@ class ProductController extends Controller
             ]);
         }
 
+        if ($request->input('sale_type') === 'retail') {
+            $retailMarkup = branchRetailMarkup();
+            if ($retailMarkup != 0) {
+                $product->units->each(function ($unit) use ($retailMarkup) {
+                    $unit->pivot->price = round((float) $unit->pivot->price + $retailMarkup, 2);
+                });
+            }
+        }
+
         $requireStock = $request->boolean('require_stock');
         $availableStocks = $product->stocks()->wherePivot('quantity', '>', 0)->get(['stocks.id', 'stocks.name']);
 
@@ -302,14 +313,16 @@ class ProductController extends Controller
         $stockId = $request->input('stockId');
         $product = Product::with('units', 'stocks')->whereId($productId)->first();
         $quantity = $product->stocks()->where('stock_id', $stockId)->first()->pivot->quantity;
+        $retailMarkup = $request->input('sale_type') === 'retail' ? branchRetailMarkup() : 0;
 
         foreach ($product->units as $unit) {
             if ($unit->id == $unitId) {
                 return response()->json([
                     'success' => true,
-                    'price' => $unit->pivot->price,
+                    'price' => round((float) $unit->pivot->price + $retailMarkup, 2),
                     'price_purchase' => $unit->pivot->price_purchase,
-                    'firstPrice' => $product->units[0]->pivot->price,
+                    'retail_rep_cut' => $unit->pivot->retail_rep_cut,
+                    'firstPrice' => round((float) $product->units[0]->pivot->price + $retailMarkup, 2),
                     'qty_in_stock' => $quantity,
                 ]);
             }

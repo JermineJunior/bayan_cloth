@@ -112,6 +112,7 @@
                                 <tr>
                                     <th class="wd-5p border-bottom-0">#</th>
                                     <th class="wd-20p border-bottom-0">الاسم</th>
+                                    <th class="wd-15p border-bottom-0">الزيادة القطاعي</th>
                                     <th class="wd-15p border-bottom-0">العمليات </th>
 
                                 </tr>
@@ -121,9 +122,11 @@
                                 @foreach ($branches as $branch)
                                     <tr data-id="{{ $branch->id }}"
                                         data-enable-delivery-cost="{{ $branch->enable_delivery_cost ? 1 : 0 }}"
-                                        data-enable-rep-cut="{{ $branch->enable_rep_cut ? 1 : 0 }}">
+                                        data-enable-rep-cut="{{ $branch->enable_rep_cut ? 1 : 0 }}"
+                                        data-retail-markup="{{ number_format($branch->retail_markup, 2, '.', '') }}">
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $branch->name }}</td>
+                                        <td><span class="badge badge-info">{{ number_format($branch->retail_markup, 2) }}</span></td>
                                         <td>
                                             @can('تعديل الفرع')
                                                 <a class="modal-effect btn btn-outline-success btn-sm"
@@ -172,6 +175,11 @@
                                     autocomplete="off">
                             </div>
                             <div class="form-group">
+                                <label for="retail_markup_add">قيمة الزيادة للبيع القطاعي</label>
+                                <input type="number" name="retail_markup" id="retail_markup_add" class="form-control"
+                                    min="0" step="0.01" value="0">
+                            </div>
+                            <div class="form-group">
                                 <div class="form-check branch-setting-check">
                                     <input type="checkbox" name="enable_delivery_cost" id="enable_delivery_cost_add"
                                         class="form-check-input" value="1">
@@ -218,6 +226,11 @@
                                 <label>رمز الفرع (اختياري)</label>
                                 <input id="code_ed" type="text" name="code" class="form-control" maxlength="10"
                                     autocomplete="off">
+                            </div>
+                            <div class="form-group">
+                                <label for="retail_markup_ed">قيمة الزيادة للبيع القطاعي</label>
+                                <input type="number" name="retail_markup" id="retail_markup_ed" class="form-control"
+                                    min="0" step="0.01" value="0">
                             </div>
                             <div class="form-group">
                                 <div class="form-check branch-setting-check">
@@ -315,6 +328,7 @@
                 var row = button.closest('tr');
                 var enableDeliveryCost = row.data('enableDeliveryCost');
                 var enableRepCut = row.data('enableRepCut');
+                var retailMarkup = row.data('retailMarkup');
                 var modal = $(this);
                 $('#edit_branch').attr('action', '{{ route('branch.update', ':id') }}'.replace(':id',
                     id));
@@ -323,6 +337,7 @@
                 modal.find('.modal-body #branch_id').val(id);
                 modal.find('.modal-body #enable_delivery_cost_ed').prop('checked', enableDeliveryCost == 1);
                 modal.find('.modal-body #enable_rep_cut_ed').prop('checked', enableRepCut == 1);
+                modal.find('.modal-body #retail_markup_ed').val(retailMarkup);
             });
 
             $('#deleteModal').on('show.bs.modal', function(event) {

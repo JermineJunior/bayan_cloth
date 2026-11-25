@@ -73,9 +73,14 @@
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
                             @can('اضافة فاتورة مردودات مبيعات')
-                                <a class="btn btn-primary" href="{{ route('sale_invoice_return.create') }}"><i
-                                        class="fa fa-plus"> </i>&nbsp;&nbsp;إضافة فاتورة مردودات مبيعات
-                                    </i></a>
+                                <div class="d-flex gap-2">
+                                    <a class="btn btn-primary" href="{{ route('sale_invoice_return.create', ['type' => 'wholesale']) }}"><i
+                                            class="fa fa-plus"> </i>&nbsp;&nbsp;بيع جملة
+                                        </i></a>
+                                    <a class="btn btn-info" href="{{ route('sale_invoice_return.create', ['type' => 'retail']) }}"><i
+                                            class="fa fa-plus"> </i>&nbsp;&nbsp;بيع قطاعي
+                                        </i></a>
+                                </div>
                             @endcan
 
                             <a href="javascript:history.back()" class="btn btn-warning">
@@ -104,7 +109,9 @@
                                 @foreach ($sale_invoice_returns as $sale_invoice_return)
                                     <tr data-id="{{ $sale_invoice_return->id }}">
                                         <td>{{ $loop->iteration }}</td>
-                                        <td>{{ $sale_invoice_return->invoice_number }}</td>
+                                        <td>{{ $sale_invoice_return->invoice_number }}
+                                            <span class="badge {{ $sale_invoice_return->sale_type === 'retail' ? 'badge-info' : 'badge-secondary' }}">{{ $sale_invoice_return->sale_type === 'retail' ? 'قطاعي' : 'جملة' }}</span>
+                                        </td>
                                         <td>{{ $sale_invoice_return->date }}</td>
                                         <td>{{ $sale_invoice_return->customer->tree4_name ?? '-' }}</td>
                                         <td>{{ number_format($sale_invoice_return->total_amount, 2) }}</td>

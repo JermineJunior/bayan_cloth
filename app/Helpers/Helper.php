@@ -26,6 +26,15 @@ if (!function_exists('branchSetting')) {
     }
 }
 
+if (!function_exists('branchRetailMarkup')) {
+    function branchRetailMarkup(): float
+    {
+        static $branch = null;
+        $branch ??= \App\Models\Branch::find(session('branch_id'));
+        return (float) ($branch->retail_markup ?? 0);
+    }
+}
+
 if (!function_exists('groupPermissions')) {
     // دالة لتجميع الأذونات حسب المجموعات المعرفة في config/permission_groups.php
     function groupPermissions($permissions): array

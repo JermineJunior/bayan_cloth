@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Branch;
+use App\Models\SaleInvoice;
+use App\Models\SaleInvoiceReturn;
 use Illuminate\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
@@ -22,12 +24,14 @@ class BranchController extends Controller
         $request->validate([
             'name' => 'required',
             'code' => 'nullable|string|max:10',
+            'retail_markup' => 'nullable|numeric|min:0',
         ]);
         Branch::create([
             'name' => $request->name,
             'code' => $request->code,
             'enable_delivery_cost' => $request->boolean('enable_delivery_cost'),
             'enable_rep_cut' => $request->boolean('enable_rep_cut'),
+            'retail_markup' => (float) ($request->input('retail_markup') ?? 0),
         ]);
         return back()->with('success_created', 'Success Created');
     }
@@ -37,13 +41,21 @@ class BranchController extends Controller
         $request->validate([
             'name' => 'required',
             'code' => 'nullable|string|max:10',
+            'retail_markup' => 'nullable|numeric|min:0',
         ]);
+        $wasRepCutEnabled = $branch->enable_rep_cut;
         $branch->update([
             'name' => $request->name,
             'code' => $request->code,
             'enable_delivery_cost' => $request->boolean('enable_delivery_cost'),
             'enable_rep_cut' => $request->boolean('enable_rep_cut'),
+            'retail_markup' => (float) ($request->input('retail_markup') ?? 0),
         ]);
+
+        if (! $wasRepCutEnabled && $branch->enable_rep_cut) {
+            $this->recalculateRepCuts($branch);
+        }
+
         return back()->with('success_deleted', 'Updated Success');
     }
 
@@ -216,6 +228,41 @@ class BranchController extends Controller
         } else {
             return dd('عفوا لا توجد لديك صلاحية');
         }
+    }
+
+    private function recalculateRepCuts(Branch $branch): void
+    {
+        $calculate = function ($documents) {
+            foreach ($documents as $document) {
+                $repCut = 0;
+                $saleType = $document->sale_type ?: 'wholesale';
+
+                foreach ($document->details as $detail) {
+                    $unit = $detail->product?->units->firstWhere('id', $detail->unit_id);
+                    $unitRepCut = $saleType === 'retail'
+                        ? ($unit?->pivot->retail_rep_cut ?? 0)
+                        : ($unit?->pivot->rep_cut ?? 0);
+
+                    $repCut += (float) $detail->qty * (float) $unitRepCut;
+                }
+
+                $document->update(['rep_cut_amount' => round($repCut, 2)]);
+            }
+        };
+
+        $calculate(
+            SaleInvoice::where('branch_id', $branch->id)
+                ->whereNotNull('representative_id')
+                ->with(['details.product.units'])
+                ->get()
+        );
+
+        $calculate(
+            SaleInvoiceReturn::where('branch_id', $branch->id)
+                ->whereNotNull('representative_id')
+                ->with(['details.product.units'])
+                ->get()
+        );
     }
 
     public function checkName(Request $request): JsonResponse

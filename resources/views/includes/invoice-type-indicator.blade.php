@@ -53,6 +53,14 @@
     ];
 
     $item = $config[$type] ?? $config['sale'];
+    $suffix = $suffix ?? '';
+    if ($suffix !== '') {
+        $item['title'] .= $suffix;
+    }
+    $badge = $badge ?? '';
+    if ($badge !== '') {
+        $item['badge'] = $badge;
+    }
 @endphp
 
 <div class="invoice-type-indicator d-flex flex-wrap justify-content-between align-items-center"

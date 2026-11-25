@@ -78,7 +78,7 @@
 @endsection
 
 @section('page-header')
-    @include('includes.invoice-type-indicator', ['type' => 'sale_return'])
+    @include('includes.invoice-type-indicator', ['type' => 'sale_return', 'suffix' => $saleType === 'retail' ? ' - قطاعي' : '', 'badge' => $saleType === 'retail' ? 'قطاعي' : 'جملة'])
 @endsection
 
 @section('content')
@@ -92,6 +92,7 @@
         @isset($sourceInvoice)
             <input type="hidden" name="sale_invoice_id" value="{{ $sourceInvoice->id }}">
         @endisset
+        <input type="hidden" name="sale_type" id="sale_type" value="{{ $saleType }}">
         <input type="hidden" name="_branch" value="{{ session('branch_id') }}">
         <div class="row row-sm">
             <div class="col-xl-12">
@@ -534,6 +535,7 @@
                                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                                 },
                                 body: JSON.stringify({
+                                    sale_type: $('#sale_type').val(),
                                     name: productName,
                                     stock_id: $('#stock_id').val(),
                                     type: 1
@@ -728,6 +730,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     data: JSON.stringify({
+                        sale_type: $('#sale_type').val(),
                         unitId: unitId,
                         productId: productId,
                         stockId: stockId,
@@ -1256,6 +1259,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     data: JSON.stringify({
+                        sale_type: $('#sale_type').val(),
                         product_id: button.data('id'),
                         stock_id: $('#stock_id').val()
                     }),

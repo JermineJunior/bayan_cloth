@@ -78,7 +78,7 @@
 @endsection
 
 @section('page-header')
-    @include('includes.invoice-type-indicator', ['type' => 'sale'])
+    @include('includes.invoice-type-indicator', ['type' => 'sale', 'suffix' => $saleType === 'retail' ? ' - قطاعي' : '', 'badge' => $saleType === 'retail' ? 'قطاعي' : 'جملة'])
 @endsection
 
 @section('content')
@@ -87,6 +87,7 @@
 
     <form id="invoiceForm" action="{{ route('sale_invoice.store') }}" method="POST">
         @csrf
+        <input type="hidden" name="sale_type" id="sale_type" value="{{ $saleType }}">
         <input type="hidden" name="_branch" value="{{ session('branch_id') }}">
         <div class="row">
             <div class="col-12 col-xl-12">
@@ -476,6 +477,7 @@
                                     'X-CSRF-TOKEN': '{{ csrf_token() }}'
                                 },
                                 body: JSON.stringify({
+                                    sale_type: $('#sale_type').val(),
                                     name: productName,
                                     type: 1,
                                     require_stock: 1,
@@ -780,6 +782,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     data: JSON.stringify({
+                        sale_type: $('#sale_type').val(),
                         unitId: unitId,
                         productId: productId,
                         stockId: stockId,
@@ -839,6 +842,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     data: JSON.stringify({
+                        sale_type: $('#sale_type').val(),
                         unitId: unitId,
                         productId: productId,
                         stockId: stockId,
@@ -1383,6 +1387,7 @@
                         'X-CSRF-TOKEN': '{{ csrf_token() }}'
                     },
                     data: JSON.stringify({
+                        sale_type: $('#sale_type').val(),
                         product_id: button.data('id'),
                         stock_id: $('#stock_id').val(),
                         require_stock: 1,
