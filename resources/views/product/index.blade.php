@@ -81,8 +81,8 @@
                                         </i>&nbsp;&nbsp;إضافة منتج
                                         </i></a>
                                 @endcan
-                                <a class="btn btn-success ml-2" href="{{ route('product.excel.create') }}">
-                                    الاضافة بواسطة الاكسل</a>
+                                {{-- <a class="btn btn-success ml-2" href="{{ route('product.excel.create') }}">
+                                    الاضافة بواسطة الاكسل</a> --}}
                                 <a href="#" class="modal-effect btn btn-info" data-target="#percentModal"
                                     data-toggle="modal"> تغيير
                                     الاسعار بالنسبة</a>

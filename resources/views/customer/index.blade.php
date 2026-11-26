@@ -439,7 +439,7 @@
                         number: true
                     },
                     representative_id: {
-                        required: true,
+                        required: false,
                     }
                 },
                 messages: {

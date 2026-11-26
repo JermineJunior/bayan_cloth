@@ -24,9 +24,9 @@ class UserController extends Controller
         $usersQuery = User::where('id', '!=', 1);
 
         if (auth()->user()->can('عرض مستخدمي كل الفروع')) {
-            $users = $usersQuery->with('branches')->get();
+            $users = $usersQuery->with(['branches', 'roles'])->get();
         } else {
-            $users = $usersQuery->whereHas('branches', function ($query) {
+            $users = $usersQuery->with('roles')->whereHas('branches', function ($query) {
                 $query->where('branch_id', session('branch_id'));
             })->get();
         }

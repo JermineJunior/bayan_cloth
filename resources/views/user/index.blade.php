@@ -91,6 +91,7 @@
                                     <th class="wd-10p border-bottom-0">م</th>
                                     <th class="wd-15p border-bottom-0">الاسم </th>
                                     <th class="wd-20p border-bottom-0">اسم المستخدم</th>
+                                    <th class="wd-15p border-bottom-0">الدور</th>
                                     @can('عرض مستخدمي كل الفروع')
                                         <th class="wd-20p border-bottom-0">الفروع</th>
                                     @endcan
@@ -103,6 +104,7 @@
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $user->name }}</td>
                                         <td>{{ $user->username }}</td>
+                                        <td>{{ $user->roles->pluck('name')->implode(', ') }}</td>
                                         @can('عرض مستخدمي كل الفروع')
                                             <td>{{ $user->branches->pluck('name')->implode(', ') }}</td>
                                         @endcan
