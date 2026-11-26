@@ -44,6 +44,17 @@ class PurchaseInvoiceController extends Controller
 
     public function store(StorePurchaseRequest $request): RedirectResponse
     {
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'purchase'
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
             $invoice_number = PurchaseInvoice::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
@@ -214,6 +225,22 @@ class PurchaseInvoiceController extends Controller
     {
         if ($this->receiptConfirmed($purchase_invoice->id)) {
             return back()->withErrors('تم تأكيد استلام هذا المستند، يجب إلغاء التأكيد أولاً');
+        }
+
+        $allowedOriginal = $purchase_invoice->details->mapWithKeys(
+            fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
+        )->all();
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'purchase',
+            null,
+            $allowedOriginal
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
         }
 
         try {

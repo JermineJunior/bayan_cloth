@@ -38,6 +38,17 @@ class PurchaseInvoiceReturnController extends Controller
 
     public function store(StorePurchaseReturnRequest $request): View|RedirectResponse
     {
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'purchase'
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
             $invoice_number = PurchaseInvoiceReturn::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
@@ -190,6 +201,22 @@ class PurchaseInvoiceReturnController extends Controller
 
     public function update(UpdatePurchaseRequest $request, PurchaseInvoiceReturn $purchase_invoice_return): RedirectResponse
     {
+        $allowedOriginal = $purchase_invoice_return->details->mapWithKeys(
+            fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
+        )->all();
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'purchase',
+            null,
+            $allowedOriginal
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;

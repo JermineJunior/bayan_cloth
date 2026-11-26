@@ -406,7 +406,7 @@
                                             </td>
 --}}
                                             <td>
-                                            <input type="text" id="price_${unitIndex}" class="form-control price" style="width:90px" name="price[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
+                                            <input type="text" id="price_${unitIndex}" class="form-control price" style="width:90px" name="price[${unitIndex}]" {{ auth()->user()->can('تعديل الأسعار في الفواتير') ? '' : 'readonly' }} value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
                                             </td>
                                             <td>
                                                 <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:100px" name="row_sub_total[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>
@@ -1139,7 +1139,7 @@
                                             </td>
 --}}
                                             <td>
-                                            <input type="text" id="price_${unitIndex}" class="form-control price" style="width:90px" name="price[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
+                                            <input type="text" id="price_${unitIndex}" class="form-control price" style="width:90px" name="price[${unitIndex}]" {{ auth()->user()->can('تعديل الأسعار في الفواتير') ? '' : 'readonly' }} value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}">
                                             </td>
                                             <td>
                                                 <input type="text" id="row_sub_total_${unitIndex}" class="form-control row_sub_total" style="width:100px" name="row_sub_total[${unitIndex}]" value="${Number(data.product.units[0].pivot.price).toLocaleString('en-US', {minimumFractionDigits: 2,maximumFractionDigits: 2})}" readonly>

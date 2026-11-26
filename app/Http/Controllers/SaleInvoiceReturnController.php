@@ -9,6 +9,7 @@ use Illuminate\View\View;
 use App\Models\Restriction;
 use App\Models\StockDetail;
 use Illuminate\Http\Request;
+use App\Models\SaleInvoice;
 use App\Models\SaleInvoiceReturn;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Auth;
@@ -38,8 +39,35 @@ class SaleInvoiceReturnController extends Controller
 
     public function store(StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
+        $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
+        $allowedOriginal = [];
+
+        if ($request->filled('sale_invoice_id')) {
+            $sourceInvoice = SaleInvoice::with('details')
+                ->where('branch_id', session('branch_id'))
+                ->find($request->input('sale_invoice_id'));
+
+            if ($sourceInvoice) {
+                $allowedOriginal = $sourceInvoice->details->mapWithKeys(
+                    fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
+                )->all();
+            }
+        }
+
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'sale',
+            $saleType,
+            $allowedOriginal
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
-            $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
             DB::beginTransaction();
             $invoice_number = SaleInvoiceReturn::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
@@ -202,6 +230,23 @@ class SaleInvoiceReturnController extends Controller
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoiceReturn $sale_invoice_return): RedirectResponse
     {
+        $originalSaleType = $sale_invoice_return->sale_type ?: 'wholesale';
+        $allowedOriginal = $sale_invoice_return->details->mapWithKeys(
+            fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
+        )->all();
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'sale',
+            $originalSaleType,
+            $allowedOriginal
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
             $invoice_status = $request->deferend_amount != '' ? 0 : 1;
@@ -233,7 +278,6 @@ class SaleInvoiceReturnController extends Controller
             $originalRepresentativeId = $sale_invoice_return->representative_id;
             $originalUserId = $sale_invoice_return->user_id;
             $originalSaleInvoiceId = $sale_invoice_return->sale_invoice_id;
-            $originalSaleType = $sale_invoice_return->sale_type ?: 'wholesale';
             $invoice_number = $sale_invoice_return->invoice_number;
             $sale_invoice_return->delete();
 

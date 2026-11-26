@@ -68,8 +68,20 @@ class SaleInvoiceContoller extends Controller
 
     public function store(StoreSaleInvoiceRequest $request): View|RedirectResponse
     {
+        $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'sale',
+            $saleType
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
-            $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
             DB::beginTransaction();
             $invoice_number = SaleInvoice::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
             $invoice_status = $request->deferend_amount != '0.00' ? 0 : 1;
@@ -261,6 +273,24 @@ class SaleInvoiceContoller extends Controller
         if ($sale_invoice->allocations()->exists()) {
             return redirect()->route('sale_invoice.index')->withErrors(['error' => 'لا يمكن تعديل هذه الفاتورة لانها مرتبطه بتحصيل فواتير العملاء']);
         }
+
+        $originalSaleType = $sale_invoice->sale_type ?: 'wholesale';
+        $allowedOriginal = $sale_invoice->details->mapWithKeys(
+            fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
+        )->all();
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'sale',
+            $originalSaleType,
+            $allowedOriginal
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
 
@@ -289,7 +319,6 @@ class SaleInvoiceContoller extends Controller
             $originalDeliveryCost = $sale_invoice->delivery_cost;
             $originalRepresentativeId = $sale_invoice->representative_id;
             $originalUserId = $sale_invoice->user_id;
-            $originalSaleType = $sale_invoice->sale_type ?: 'wholesale';
             $invoice_number = $sale_invoice->invoice_number;
             $sale_invoice->delete();
 

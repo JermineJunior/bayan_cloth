@@ -36,6 +36,18 @@ class PreliminaryInvoiceController extends Controller
 
     public function store(StorePreliminaryInvoiceRequest $request): RedirectResponse
     {
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'sale',
+            'wholesale'
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
             $invoice_number = PreliminaryInvoice::where('branch_id', session('branch_id'))->lockForUpdate()->max('invoice_number') + 1;
@@ -111,6 +123,22 @@ class PreliminaryInvoiceController extends Controller
 
     public function transform_store(PreliminaryInvoice $preliminaryInvoice, StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
+        $allowedOriginal = $preliminaryInvoice->details->mapWithKeys(
+            fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
+        )->all();
+        $violation = priceViolation(
+            $request->input('product_id', []),
+            $request->input('unit_id', []),
+            $request->input('price', []),
+            'sale',
+            'wholesale',
+            $allowedOriginal
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         try {
             DB::beginTransaction();
 

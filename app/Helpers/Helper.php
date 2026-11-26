@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Setting;
+use Illuminate\Support\Facades\DB;
 
 
 
@@ -32,6 +33,55 @@ if (!function_exists('branchRetailMarkup')) {
         static $branch = null;
         $branch ??= \App\Models\Branch::find(session('branch_id'));
         return (float) ($branch->retail_markup ?? 0);
+    }
+}
+
+if (!function_exists('priceViolation')) {
+    function priceViolation(array $productIds, array $unitIds, array $prices, string $kind, ?string $saleType = null, array $allowedOriginal = []): ?string
+    {
+        if (auth()->user()?->can('تعديل الأسعار في الفواتير')) {
+            return null;
+        }
+
+        $productIds = array_values($productIds);
+        $unitIds = array_values($unitIds);
+        $prices = array_values($prices);
+        $priceColumn = $kind === 'purchase' ? 'price_purchase' : 'price';
+        $retailMarkup = $kind === 'sale' && $saleType === 'retail' ? branchRetailMarkup() : 0;
+
+        foreach ($productIds as $index => $productId) {
+            $unitId = $unitIds[$index] ?? null;
+            $postedPrice = (float) str_replace(',', '', (string) ($prices[$index] ?? ''));
+
+            if (!$productId || !$unitId) {
+                continue;
+            }
+
+            $originalKey = $productId . '_' . $unitId;
+            if (array_key_exists($originalKey, $allowedOriginal)
+                && abs($postedPrice - (float) $allowedOriginal[$originalKey]) <= 0.01) {
+                continue;
+            }
+
+            $productUnit = DB::table('product_units')
+                ->where('product_id', $productId)
+                ->where('unit_id', $unitId)
+                ->first([$priceColumn]);
+
+            if (!$productUnit) {
+                continue;
+            }
+
+            $allowedPrice = round((float) $productUnit->{$priceColumn} + $retailMarkup, 2);
+
+            if (abs($postedPrice - $allowedPrice) <= 0.01) {
+                continue;
+            }
+
+            return DB::table('products')->where('id', $productId)->value('name') ?? (string) $productId;
+        }
+
+        return null;
     }
 }
 

@@ -25,6 +25,18 @@ class PurchaseOrderController extends Controller
 
     public function store(Request $request)
     {
+        $prices = (array) $request->input('price', []);
+        $violation = priceViolation(
+            $prices !== [] ? (array) $request->input('product_id', []) : [],
+            $prices !== [] ? (array) $request->input('unit_id', []) : [],
+            $prices,
+            'purchase'
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         $purchaseOrder = PurchaseOrder::create($request->all());
 
         foreach ($request->product_id as $index => $product_id) {
@@ -53,6 +65,18 @@ class PurchaseOrderController extends Controller
 
     public function update(Request $request, PurchaseOrder $purchase_order)
     {
+        $prices = (array) $request->input('price', []);
+        $violation = priceViolation(
+            $prices !== [] ? (array) $request->input('product_id', []) : [],
+            $prices !== [] ? (array) $request->input('unit_id', []) : [],
+            $prices,
+            'purchase'
+        );
+
+        if ($violation) {
+            return back()->withInput()->withErrors(['error' => 'ليس لديك صلاحية تعديل سعر المنتج: ' . $violation]);
+        }
+
         $purchase_order->delete();
         $purchaseOrder = PurchaseOrder::create($request->all());
 
