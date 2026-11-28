@@ -78,7 +78,11 @@
 @endsection
 
 @section('page-header')
-    @include('includes.invoice-type-indicator', ['type' => 'sale', 'suffix' => $sale_invoice->sale_type === 'retail' ? ' - قطاعي' : '', 'badge' => $sale_invoice->sale_type === 'retail' ? 'قطاعي' : 'جملة'])
+    @include('includes.invoice-type-indicator', [
+        'type' => 'sale',
+        'suffix' => $sale_invoice->sale_type === 'retail' ? ' - قطاعي' : '',
+        'badge' => $sale_invoice->sale_type === 'retail' ? 'قطاعي' : 'جملة',
+    ])
 @endsection
 
 @section('content')
@@ -223,7 +227,9 @@
                                 placeholder="قم بالبحث هنا ">
                             <div id="body_search">
                                 @foreach ($products as $product)
-                                    <a href="#" class="product-pick-item product-pick-item--grad btn btn-add-invoice {{ in_array($product->id, $productIds) ? 'btn-white disabled' : 'btn-primary' }}" data-id="{{ $product->id }}">{{ $product->name }}</a>
+                                    <a href="#"
+                                        class="product-pick-item product-pick-item--grad btn btn-add-invoice {{ in_array($product->id, $productIds) ? 'btn-white disabled' : 'btn-primary' }}"
+                                        data-id="{{ $product->id }}">{{ $product->name }}</a>
                                 @endforeach
                             </div>
                         </div>
@@ -246,7 +252,7 @@
                                             <th>الوحدة</th>
                                             <th>الكمية</th> <!-- صغير -->
                                             <th>البونص</th>
-{{-- EXPIRY-HIDDEN <th>تاريخ الصلاحية</th> --}}
+                                            {{-- EXPIRY-HIDDEN <th>تاريخ الصلاحية</th> --}}
                                             <th>السعر</th> <!-- أكبر -->
                                             <th>الإجمالي</th> <!-- أكبر -->
                                             <th>حذف</th>
@@ -313,7 +319,7 @@
                                                         value="{{ number_format($item->bounce) }}"
                                                         data-bounce="{{ $item->bounce }}">
                                                 </td>
-{{-- EXPIRY-HIDDEN
+                                                {{-- EXPIRY-HIDDEN
                                                 <td>
                                                     <input type="date" id="expire_date_{{ $loop->iteration }}"
                                                         class="form-control expire_date"
@@ -374,10 +380,13 @@
                                     @if (branchSetting('enable_delivery_cost'))
                                         <div class="col-md-3">
                                             <label>تكلفة التوصيل</label>
-                                            <input type="text" name="delivery_cost" id="delivery_cost" class="form-control" value="{{ number_format($sale_invoice->delivery_cost ?? 0, 2) }}">
+                                            <input type="text" name="delivery_cost" id="delivery_cost"
+                                                class="form-control"
+                                                value="{{ number_format($sale_invoice->delivery_cost ?? 0, 2) }}">
                                         </div>
                                     @else
-                                        <input type="hidden" id="delivery_cost" name="delivery_cost" value="{{ number_format($sale_invoice->delivery_cost ?? 0, 2) }}">
+                                        <input type="hidden" id="delivery_cost" name="delivery_cost"
+                                            value="{{ number_format($sale_invoice->delivery_cost ?? 0, 2) }}">
                                     @endif
                                     <div class="{{ branchSetting('enable_delivery_cost') ? 'col-md-4' : 'col-md-6' }}">
                                         <label>كاش</label>
@@ -394,9 +403,13 @@
                                         </div>
                                     </div>
 
-                                    <div class="{{ branchSetting('enable_delivery_cost') ? 'col-md-5' : 'col-md-6' }}">
+                                    <div class="{{ branchSetting('enable_delivery_cost') ? 'col-md-5' : 'col-md-6' }}"
+                                        style="display: flex; flex-direction: column;>
                                         <label>بنك</label>
-                                        <div class="form-row-inline">
+                                        <div class="form-row-inline"
+                                        style="display: flex; flex-direction: column; ">
+                                        <div style="display: flex; flex-direction: row; gap: 8" class="py-2">
+
                                             <select id="bank_name" name="bank_name" class="form-control">
                                                 @foreach ($banks as $bank)
                                                     <option @selected($sale_invoice->bank_name == $bank->id) value="{{ $bank->id }}">
@@ -407,26 +420,29 @@
                                             <input type="text" name="bank_amount_total" id="bank_amount_total"
                                                 class="form-control" placeholder="المبلغ بالبنك"
                                                 value="{{ $sale_invoice->bank_amount_total == 0.0 ? null : number_format($sale_invoice->bank_amount_total) }}">
-                                            <input type="text" name="transaction_no" id="transaction_no"
-                                                class="form-control" placeholder="رقم العملية"
-                                                value="{{ $sale_invoice->transaction_no }}"
-                                                style="{{ $sale_invoice->bank_amount_total > 0 ? '' : 'display:none;' }}">
                                         </div>
+                                        <input type="text" name="transaction_no" id="transaction_no"
+                                            class="form-control block" placeholder="رقم العملية"
+                                            value="{{ $sale_invoice->transaction_no }}"
+                                            style="{{ $sale_invoice->bank_amount_total > 0 ? '' : 'display:none;' }}">
                                     </div>
                                 </div>
-                                <input type="hidden" id="deferend_amount" name="deferend_amount" class="form-control"
-                                    value="{{ number_format($sale_invoice->deferend_amount) }}" readonly>
+                            </div>
+                            <input type="hidden" id="deferend_amount" name="deferend_amount" class="form-control"
+                                value="{{ number_format($sale_invoice->deferend_amount) }}" readonly>
 
-                                <div class="form-group"><label for="note">ملاحظات (اختياري)</label><textarea name="note" id="note" class="form-control" rows="2" maxlength="1000">{{ old('note', $sale_invoice->note ?? '') }}</textarea></div>
-                                <div class="text-center mt-1">
-                                    <button type="submit" class="btn btn-primary">حفظ الفاتورة</button>
-                                    <a href="javascript:history.back()" class="btn btn-warning">رجوع</a>
-                                </div>
+                            <div class="form-group"><label for="note">ملاحظات (اختياري)</label>
+                                <textarea name="note" id="note" class="form-control" rows="2" maxlength="1000">{{ old('note', $sale_invoice->note ?? '') }}</textarea>
+                            </div>
+                            <div class="text-center mt-1">
+                                <button type="submit" class="btn btn-primary">حفظ الفاتورة</button>
+                                <a href="javascript:history.back()" class="btn btn-warning">رجوع</a>
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
+        </div>
     </form>
     </div>
     </div>
@@ -551,39 +567,40 @@
             let addedProducts = [];
 
             let debounceTimer;
-            function lookupProduct(showError) {
-                    const productName = $('#add-product').val().trim();
-                    if (productName) {
-                        fetch('{{ route('invoice.getProduct') }}', {
-                                method: 'POST',
-                                headers: {
-                                    'Content-Type': 'application/json',
-                                    'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                                },
-                                body: JSON.stringify({
-                                    sale_type: $('#sale_type').val(),
-                                    name: productName,
-                                    type: 1,
-                                    require_stock: 1,
-                                    product_ids: productIds,
-                                    available: 1
-                                })
-                            })
-                            .then(response => response.json())
-                            .then(data => {
-                                if ($('#add-product').val().trim() !== productName) {
-                                    return;
-                                }
-                                if (data.success) {
-                                    if (addedProducts.includes(data.product.id)) {
-                                        return
-                                    }
-                                    addedProducts.push(data.product.id);
-                                    const tbody = $('#product-rows');
-                                    const rowCount = tbody.find('tr').length + 1;
-                                    const unitIndex = rowCount;
 
-                                    const row = `
+            function lookupProduct(showError) {
+                const productName = $('#add-product').val().trim();
+                if (productName) {
+                    fetch('{{ route('invoice.getProduct') }}', {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                            },
+                            body: JSON.stringify({
+                                sale_type: $('#sale_type').val(),
+                                name: productName,
+                                type: 1,
+                                require_stock: 1,
+                                product_ids: productIds,
+                                available: 1
+                            })
+                        })
+                        .then(response => response.json())
+                        .then(data => {
+                            if ($('#add-product').val().trim() !== productName) {
+                                return;
+                            }
+                            if (data.success) {
+                                if (addedProducts.includes(data.product.id)) {
+                                    return
+                                }
+                                addedProducts.push(data.product.id);
+                                const tbody = $('#product-rows');
+                                const rowCount = tbody.find('tr').length + 1;
+                                const unitIndex = rowCount;
+
+                                const row = `
                                         <tr>
                                             <td>
                                                 <input type="text" id="product_name_${unitIndex}" style="width:200px; text-align:left" name="product_name[${unitIndex}]" class="form-control product_name" value="${data.product.name}" readonly>
@@ -624,100 +641,100 @@
                                             </td>
                                         </tr>
                                     `;
-                                    tbody.prepend(row);
-                                    attachCommaFormatter(`#qty_${unitIndex}`);
-                                    attachCommaFormatter(
-                                        `#bounce_${unitIndex}`);
-                                    attachCommaFormatter(`#price_${unitIndex}`);
-                                    $('.btn-add-invoice').each(function(index,
-                                        button) {
-                                        const $btn = $(
-                                            button
-                                        ); // تحويل العنصر إلى jQuery object
+                                tbody.prepend(row);
+                                attachCommaFormatter(`#qty_${unitIndex}`);
+                                attachCommaFormatter(
+                                    `#bounce_${unitIndex}`);
+                                attachCommaFormatter(`#price_${unitIndex}`);
+                                $('.btn-add-invoice').each(function(index,
+                                    button) {
+                                    const $btn = $(
+                                        button
+                                    ); // تحويل العنصر إلى jQuery object
 
-                                        if ($btn.data('id') == data
-                                            .product.id) {
-                                            $btn.addClass(
-                                                'btn-white disabled'
-                                            ).removeClass(
-                                                'btn-primary');
-                                        }
-                                    });
-                                    $('.unit_id').select2();
-                                    $('.stock_id').select2();
-                                    $('#add-product').val('');
-                                    $(`#product_name_${unitIndex}`).rules(
-                                        'add', {
-                                            required: true,
-                                            messages: {
-                                                required: "يرجى إدخال اسم المنتج"
-                                            }
-                                        });
-
-                                    $(`#stock_id_${unitIndex}`).rules('add', {
-                                        required: true,
-                                        messages: {
-                                            required: "يرجى اختيار المخزن"
-                                        }
-                                    });
-
-                                    $(`#unit_id_${unitIndex}`).rules('add', {
-                                        required: true,
-                                        messages: {
-                                            required: "يرجى اختيار الوحدة"
-                                        }
-                                    });
-
-                                    $(`#qty_${unitIndex}`).rules('add', {
-                                        required: true,
-                                        messages: {
-                                            required: "يرجى إدخال الكمية",
-                                        }
-                                    });
-
-                                    $(`#price_${unitIndex}`).rules('add', {
-                                        required: true,
-
-                                        messages: {
-                                            required: "يرجى إدخال السعر"
-                                        }
-                                    });
-
-                                    $(`#row_sub_total_${unitIndex}`).rules(
-                                        'add', {
-                                            required: true,
-                                            messages: {
-                                                required: "يرجى إدخال المجموع الفرعي",
-                                            }
-                                        });
-                                    totalPrice();
-
-                                    if (flagZeroPrice($('#product-rows tr').first()[0])) {
-                                        notif({
-                                            msg: 'هذا المنتج ليس له سعر بيع محدد',
-                                            type: 'warning'
-                                        });
+                                    if ($btn.data('id') == data
+                                        .product.id) {
+                                        $btn.addClass(
+                                            'btn-white disabled'
+                                        ).removeClass(
+                                            'btn-primary');
                                     }
-
-                                } else if (data.no_stock) {
-                                    notif({
-                                        msg: data.message,
-                                        type: 'error'
+                                });
+                                $('.unit_id').select2();
+                                $('.stock_id').select2();
+                                $('#add-product').val('');
+                                $(`#product_name_${unitIndex}`).rules(
+                                    'add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى إدخال اسم المنتج"
+                                        }
                                     });
-                                } else if (showError) {
+
+                                $(`#stock_id_${unitIndex}`).rules('add', {
+                                    required: true,
+                                    messages: {
+                                        required: "يرجى اختيار المخزن"
+                                    }
+                                });
+
+                                $(`#unit_id_${unitIndex}`).rules('add', {
+                                    required: true,
+                                    messages: {
+                                        required: "يرجى اختيار الوحدة"
+                                    }
+                                });
+
+                                $(`#qty_${unitIndex}`).rules('add', {
+                                    required: true,
+                                    messages: {
+                                        required: "يرجى إدخال الكمية",
+                                    }
+                                });
+
+                                $(`#price_${unitIndex}`).rules('add', {
+                                    required: true,
+
+                                    messages: {
+                                        required: "يرجى إدخال السعر"
+                                    }
+                                });
+
+                                $(`#row_sub_total_${unitIndex}`).rules(
+                                    'add', {
+                                        required: true,
+                                        messages: {
+                                            required: "يرجى إدخال المجموع الفرعي",
+                                        }
+                                    });
+                                totalPrice();
+
+                                if (flagZeroPrice($('#product-rows tr').first()[0])) {
                                     notif({
-                                        msg: data.message,
-                                        type: 'error'
+                                        msg: 'هذا المنتج ليس له سعر بيع محدد',
+                                        type: 'warning'
                                     });
                                 }
-                            })
-                            .catch(error => {
+
+                            } else if (data.no_stock) {
                                 notif({
-                                    msg: 'حدث خطأ ما، يرجى المحاولة لاحقًا',
+                                    msg: data.message,
                                     type: 'error'
                                 });
+                            } else if (showError) {
+                                notif({
+                                    msg: data.message,
+                                    type: 'error'
+                                });
+                            }
+                        })
+                        .catch(error => {
+                            notif({
+                                msg: 'حدث خطأ ما، يرجى المحاولة لاحقًا',
+                                type: 'error'
                             });
-                    }
+                        });
+                }
             }
 
             $('#add-product').on('input', function() {
@@ -1199,13 +1216,16 @@
 
                                     if ($('#representative_id').is('select')) {
                                         var select = $('#representative_id');
-                                        var value = String(response.representative.id);
+                                        var value = String(response.representative
+                                            .id);
                                         var text = response.representative.name;
 
                                         // لو المندوب غير موجود ضيفه
-                                        if (select.find('option[value="' + value + '"]')
+                                        if (select.find('option[value="' + value +
+                                                '"]')
                                             .length === 0) {
-                                            select.append(new Option(text, value, true,
+                                            select.append(new Option(text, value,
+                                                true,
                                                 true));
                                         }
 
@@ -1252,7 +1272,8 @@
                                     // لو المندوب غير موجود ضيفه
                                     if (select.find('option[value="' + value + '"]')
                                         .length === 0) {
-                                        select.append(new Option(text, value, true, true));
+                                        select.append(new Option(text, value, true,
+                                            true));
                                     }
 
                                     // اعمل select
@@ -1575,7 +1596,8 @@
                             }
 
                         } else {
-                            addedProducts = addedProducts.filter(id => Number(id) !== Number(productId));
+                            addedProducts = addedProducts.filter(id => Number(id) !== Number(
+                                productId));
                             button.prop('disabled', false);
                             $('.btn-add-invoice').each(function() {
                                 const $btn = $(this);
@@ -1632,7 +1654,8 @@
                             });
 
                             if (!rows) {
-                                tbody.append('<span class="text-muted small">لا توجد منتجات</span>');
+                                tbody.append(
+                                    '<span class="text-muted small">لا توجد منتجات</span>');
                                 return;
                             }
 
