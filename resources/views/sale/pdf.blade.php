@@ -293,6 +293,13 @@
                     <td colspan="2">آجل</td>
                     <td colspan="2">{{ number_format($sale_invoice->deferend_amount, 2) }}</td>
                 </tr>
+                @if ($sale_invoice->due_date && (float) $sale_invoice->deferend_amount > 0)
+                    <tr>
+                        <td colspan="3"></td>
+                        <td colspan="2">تاريخ السداد</td>
+                        <td colspan="2">{{ $sale_invoice->due_date }}</td>
+                    </tr>
+                @endif
                 @if ($sale_invoice->customer_id != null)
                     <tr>
                         <td colspan="3"></td>

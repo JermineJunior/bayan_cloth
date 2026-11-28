@@ -111,6 +111,18 @@
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $sale_invoice->invoice_number }}
                                             <span class="badge {{ $sale_invoice->sale_type === 'retail' ? 'badge-info' : 'badge-secondary' }}">{{ $sale_invoice->sale_type === 'retail' ? 'قطاعي' : 'جملة' }}</span>
+                                            @if ((float) $sale_invoice->deferend_amount > 0 && $sale_invoice->due_date)
+                                                @php
+                                                    $dueDate = \Carbon\Carbon::parse($sale_invoice->due_date)->startOfDay();
+                                                    $dueToday = \Carbon\Carbon::today();
+                                                    $dueSoonUntil = $dueToday->copy()->addDays(\App\Models\SaleInvoice::DUE_SOON_DAYS);
+                                                @endphp
+                                                @if ($dueDate->lt($dueToday))
+                                                    <span class="badge badge-danger" title="تاريخ السداد: {{ $sale_invoice->due_date }}">متأخر</span>
+                                                @elseif ($dueDate->between($dueToday, $dueSoonUntil))
+                                                    <span class="badge badge-warning" title="تاريخ السداد: {{ $sale_invoice->due_date }}">مستحق قريباً</span>
+                                                @endif
+                                            @endif
                                         </td>
                                         <td>{{ $sale_invoice->date }}</td>
                                         <td>{{ $sale_invoice->customer->tree4_name ?? '-' }}</td>

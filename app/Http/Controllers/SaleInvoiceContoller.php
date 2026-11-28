@@ -68,6 +68,17 @@ class SaleInvoiceContoller extends Controller
 
     public function store(StoreSaleInvoiceRequest $request): View|RedirectResponse
     {
+        $hasDeferend = (float) str_replace(',', '', $request->deferend_amount ?? '') > 0;
+        $request->validate([
+            'due_date' => $hasDeferend
+                ? ['required', 'date', 'after_or_equal:today']
+                : ['nullable', 'date'],
+        ], [
+            'due_date.required' => 'يرجى تحديد تاريخ السداد للمبلغ الآجل',
+            'due_date.date' => 'تاريخ السداد غير صالح',
+            'due_date.after_or_equal' => 'يجب أن يكون تاريخ السداد اليوم أو بعده',
+        ]);
+
         $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
         $violation = priceViolation(
             $request->input('product_id', []),
@@ -94,6 +105,7 @@ class SaleInvoiceContoller extends Controller
                     'representative_id' => $representativeId,
                     'invoice_number' => $invoice_number,
                     'date' => $request->get('date'),
+                    'due_date' => $hasDeferend ? $request->get('due_date') : null,
                     'sub_total_amount' => $request->get('sub_total'),
                     'discount_amount' => $request->get('discount'),
                     'tax_amount' => $request->get('tax'),
@@ -270,6 +282,16 @@ class SaleInvoiceContoller extends Controller
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoice $sale_invoice): RedirectResponse
     {
+        $hasDeferend = (float) str_replace(',', '', $request->deferend_amount ?? '') > 0;
+        $request->validate([
+            'due_date' => $hasDeferend
+                ? ['required', 'date']
+                : ['nullable', 'date'],
+        ], [
+            'due_date.required' => 'يرجى تحديد تاريخ السداد للمبلغ الآجل',
+            'due_date.date' => 'تاريخ السداد غير صالح',
+        ]);
+
         if ($sale_invoice->allocations()->exists()) {
             return redirect()->route('sale_invoice.index')->withErrors(['error' => 'لا يمكن تعديل هذه الفاتورة لانها مرتبطه بتحصيل فواتير العملاء']);
         }
@@ -329,6 +351,7 @@ class SaleInvoiceContoller extends Controller
                 'representative_id' => $representativeId,
                 'invoice_number' => $invoice_number,
                 'date' => $request->date,
+                'due_date' => $hasDeferend ? $request->due_date : null,
                 'sub_total_amount' => $request->sub_total,
                 'discount_amount' => $request->discount,
                 'tax_amount' => $request->tax,

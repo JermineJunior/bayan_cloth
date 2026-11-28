@@ -186,6 +186,7 @@
                                                         <th style="font-size:14px">اسم العميل</th>
                                                         <th style="font-size:14px">رقم الفاتورة</th>
                                                         <th style="font-size:14px">التاريخ</th>
+                                                        <th style="font-size:14px">تاريخ السداد</th>
                                                         @if ($branch === 'all')
                                                             <th style="font-size:14px">الفرع</th>
                                                         @endif
@@ -199,12 +200,25 @@
                                                         @php($count = 0)
                                                         @foreach ($rows as $row)
                                                             @foreach ($row['invoices'] as $invoice)
-                                                                <tr>
+                                                                @php
+                                                                    $dueDate = $invoice->due_date ? \Carbon\Carbon::parse($invoice->due_date)->startOfDay() : null;
+                                                                    $dueToday = \Carbon\Carbon::today();
+                                                                    $rowClass = '';
+                                                                    if ((float) $invoice->deferend_amount > 0 && $dueDate) {
+                                                                        if ($dueDate->lt($dueToday)) {
+                                                                            $rowClass = 'table-danger';
+                                                                        } elseif ($dueDate->between($dueToday, $dueToday->copy()->addDays(\App\Models\SaleInvoice::DUE_SOON_DAYS))) {
+                                                                            $rowClass = 'table-warning';
+                                                                        }
+                                                                    }
+                                                                @endphp
+                                                                <tr class="{{ $rowClass }}">
                                                                     <td>{{ ++$count }}</td>
                                                                     <td>{{ $row['customer']->tree4_name }}</td>
                                                                     <td>{{ $invoice->display_number ?: $invoice->invoice_number }}
                                                                     </td>
                                                                     <td>{{ $invoice->date }}</td>
+                                                                    <td>{{ $invoice->due_date ?? '-' }}</td>
                                                                     @if ($branch === 'all')
                                                                         <td>{{ $invoice->branch->name ?? '' }}</td>
                                                                     @endif
@@ -219,14 +233,14 @@
                                                         @endforeach
                                                     @else
                                                         <tr>
-                                                            <td colspan="{{ $branch === 'all' ? 8 : 7 }}"
+                                                            <td colspan="{{ $branch === 'all' ? 9 : 8 }}"
                                                                 class="text-center">لا توجد فواتير غير مسددة</td>
                                                         </tr>
                                                     @endif
                                                 </tbody>
                                                 <tfoot>
                                                     <tr>
-                                                        <td colspan="{{ $branch === 'all' ? 6 : 5 }}"
+                                                        <td colspan="{{ $branch === 'all' ? 8 : 7 }}"
                                                             class="text-center">إجمالي متبقي الفواتير</td>
                                                         <td>{{ $fmt($totals['invoices_remaining']) }} {{ $symbol }}</td>
                                                     </tr>

@@ -123,6 +123,17 @@ class PreliminaryInvoiceController extends Controller
 
     public function transform_store(PreliminaryInvoice $preliminaryInvoice, StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
+        $hasDeferend = (float) str_replace(',', '', $request->deferend_amount ?? '') > 0;
+        $request->validate([
+            'due_date' => $hasDeferend
+                ? ['required', 'date', 'after_or_equal:today']
+                : ['nullable', 'date'],
+        ], [
+            'due_date.required' => 'يرجى تحديد تاريخ السداد للمبلغ الآجل',
+            'due_date.date' => 'تاريخ السداد غير صالح',
+            'due_date.after_or_equal' => 'يجب أن يكون تاريخ السداد اليوم أو بعده',
+        ]);
+
         $allowedOriginal = $preliminaryInvoice->details->mapWithKeys(
             fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
         )->all();
@@ -156,6 +167,7 @@ class PreliminaryInvoiceController extends Controller
                     'representative_id' => $representativeId,
                     'invoice_number' => $invoice_number,
                     'date' => $request->get('date'),
+                    'due_date' => $hasDeferend ? $request->get('due_date') : null,
                     'sub_total_amount' => $request->get('sub_total'),
                     'discount_amount' => $request->get('discount'),
                     'tax_amount' => $request->get('tax'),

@@ -363,6 +363,12 @@
                             <input type="hidden" id="deferend_amount" name="deferend_amount" class="form-control"
                                 value="{{ $preliminaryInvoice->total_amount }}" readonly>
 
+                            <div class="form-group" id="due_date_group" style="display:none;">
+                                <label for="due_date">تاريخ السداد</label>
+                                <input type="date" name="due_date" id="due_date" class="form-control"
+                                    min="{{ \Carbon\Carbon::now()->toDateString() }}" value="{{ old('due_date') }}">
+                            </div>
+
                             <div class="form-group"><label for="note">ملاحظات (اختياري)</label><textarea name="note" id="note" class="form-control" rows="2" maxlength="1000">{{ old('note', $preliminaryInvoice->note ?? '') }}</textarea></div>
                             <div class="text-center mt-1">
                                 <button type="submit" class="btn btn-primary">حفظ الفاتورة</button>
@@ -891,11 +897,20 @@
                     transaction_no: {
                         requiredTransactionNoIfBankAmount: true
                     },
+                    due_date: {
+                        required: function(element) {
+                            const unformat = v => parseFloat(String(v).replace(/,/g, '')) || 0;
+                            return unformat(document.getElementById('deferend_amount').value) > 0;
+                        }
+                    },
                 },
                 messages: {
                     date: {
                         required: "يرجى إدخال تاريخ الفاتورة.",
                         date: "يرجى إدخال تاريخ صحيح."
+                    },
+                    due_date: {
+                        required: "يرجى تحديد تاريخ السداد للمبلغ الآجل"
                     },
                     invoice_number: {
                         required: "يرجى إدخال رقم الفاتورة.",
@@ -1525,6 +1540,7 @@
                 cleanNumbersBeforeSubmit();
             });
 
+            toggleDueDate();
 
         });
 
@@ -1573,6 +1589,20 @@
             });
         }
 
+        function toggleDueDate() {
+            const unformat = str => parseFloat(String(str).replace(/,/g, '')) || 0;
+            const defer = unformat(document.getElementById('deferend_amount').value);
+            const group = document.getElementById('due_date_group');
+            const input = document.getElementById('due_date');
+            if (!group || !input) return;
+            if (defer > 0) {
+                group.style.display = '';
+            } else {
+                group.style.display = 'none';
+                input.value = '';
+            }
+        }
+
         function totalPrice() {
             const unformat = str => parseFloat(String(str).replace(/,/g, '')) || 0;
             const format = num => num.toLocaleString('en-US', {
@@ -1606,6 +1636,7 @@
                 document.getElementById('total').value = '';
                 document.getElementById('deferend_amount').value = '0.00';
             }
+            toggleDueDate();
         }
 
         function totalDeferend() {
@@ -1619,6 +1650,7 @@
             let bank = unformat($('#bank_amount_total').val());
 
             $('#deferend_amount').val(format(total - cash - bank))
+            toggleDueDate();
         }
 
         function cleanNumbersBeforeSubmit() {
