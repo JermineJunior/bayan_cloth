@@ -23,10 +23,38 @@ use App\Http\Requests\SaleInvoice\UpdateSaleInvoiceRequest;
 
 class SaleInvoiceContoller extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $sale_invoices = SaleInvoice::withCount('allocations')->visible()->where('branch_id', session('branch_id'))->orderBy('invoice_number', 'DESC')->get();
-        return view('sale.index', compact('sale_invoices'));
+        $paymentStatus = in_array($request->input('payment_status', 'all'), ['all', 'due', 'paid'], true)
+            ? $request->input('payment_status', 'all')
+            : 'all';
+        $saleType = in_array($request->input('sale_type', 'all'), ['all', 'wholesale', 'retail'], true)
+            ? $request->input('sale_type', 'all')
+            : 'all';
+        $dateFrom = $request->filled('date_from') && strtotime($request->input('date_from')) !== false ? $request->input('date_from') : null;
+        $dateTo = $request->filled('date_to') && strtotime($request->input('date_to')) !== false ? $request->input('date_to') : null;
+        $search = trim((string) $request->input('search'));
+
+        $sale_invoices = SaleInvoice::withCount('allocations')
+            ->visible()
+            ->where('branch_id', session('branch_id'))
+            ->when($paymentStatus === 'due', fn ($query) => $query->where('deferend_amount', '>', 0))
+            ->when($paymentStatus === 'paid', fn ($query) => $query->where(function ($query) {
+                $query->where('deferend_amount', '<=', 0)->orWhereNull('deferend_amount');
+            }))
+            ->when($saleType !== 'all', fn ($query) => $query->where('sale_type', $saleType))
+            ->when($dateFrom, fn ($query) => $query->whereDate('date', '>=', $dateFrom))
+            ->when($dateTo, fn ($query) => $query->whereDate('date', '<=', $dateTo))
+            ->when($search !== '', function ($query) use ($search) {
+                $query->where(function ($query) use ($search) {
+                    $query->where('invoice_number', 'like', "%{$search}%")
+                        ->orWhereHas('customer', fn ($query) => $query->where('tree4_name', 'like', "%{$search}%"));
+                });
+            })
+            ->orderBy('invoice_number', 'DESC')
+            ->get();
+
+        return view('sale.index', compact('sale_invoices', 'paymentStatus', 'saleType', 'dateFrom', 'dateTo', 'search'));
     }
 
     public function create(Request $request): View

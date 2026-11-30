@@ -22,6 +22,22 @@
     @php
         $monthName = \Carbon\Carbon::now()->locale('ar')->monthName; // الحصول على اسم الشهر باللغة العربية
     @endphp
+
+    <div class="row row-sm mb-3">
+        <div class="col-12 d-flex flex-wrap">
+            @can('اضافة فاتورة مبيعات')
+                <a class="btn btn-primary ml-2" href="{{ route('sale_invoice.create', ['type' => 'wholesale']) }}">
+                    <i class="fa fa-plus"></i> فاتورة مبيعات جديدة
+                </a>
+            @endcan
+            @can('اضافة فاتورة مشتريات')
+                <a class="btn btn-danger" href="{{ route('purchase_invoice.create') }}">
+                    <i class="fa fa-plus"></i> فاتورة مشتريات جديدة
+                </a>
+            @endcan
+        </div>
+    </div>
+
     <!-- row -->
     <div class="row row-sm">
         <!-- Card for Assets -->

@@ -88,6 +88,44 @@
                             </a>
                         </div>
                     </div>
+
+                    <form action="{{ route('sale_invoice.index') }}" method="GET" class="row mt-3">
+                        <div class="col-md-2">
+                            <label for="payment_status">حالة السداد</label>
+                            <select name="payment_status" id="payment_status" class="form-control">
+                                <option value="all" @selected($paymentStatus === 'all')>الكل</option>
+                                <option value="due" @selected($paymentStatus === 'due')>آجلة (غير مسددة)</option>
+                                <option value="paid" @selected($paymentStatus === 'paid')>مسددة</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="sale_type">نوع البيع</label>
+                            <select name="sale_type" id="sale_type" class="form-control">
+                                <option value="all" @selected($saleType === 'all')>الكل</option>
+                                <option value="wholesale" @selected($saleType === 'wholesale')>جملة</option>
+                                <option value="retail" @selected($saleType === 'retail')>قطاعي</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label for="date_from">من تاريخ</label>
+                            <input type="date" name="date_from" id="date_from" class="form-control"
+                                value="{{ $dateFrom }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="date_to">إلى تاريخ</label>
+                            <input type="date" name="date_to" id="date_to" class="form-control"
+                                value="{{ $dateTo }}">
+                        </div>
+                        <div class="col-md-2">
+                            <label for="search">بحث</label>
+                            <input type="text" name="search" id="search" class="form-control"
+                                placeholder="رقم الفاتورة أو العميل" value="{{ $search }}">
+                        </div>
+                        <div class="col-md-2 d-flex align-items-end">
+                            <button type="submit" class="btn btn-primary ml-2">تصفية</button>
+                            <a href="{{ route('sale_invoice.index') }}" class="btn btn-secondary">مسح</a>
+                        </div>
+                    </form>
                     {{-- <p class="tx-12 tx-gray-500 mb-2">Example of Valex Simple Table. <a href="">Learn more</a></p>  --}}
                 </div>
                 <div class="card-body">
