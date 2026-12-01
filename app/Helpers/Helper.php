@@ -27,6 +27,18 @@ if (!function_exists('branchSetting')) {
     }
 }
 
+if (!function_exists('dayIsClosed')) {
+    function dayIsClosed($userId, $date, $branchId = null): bool
+    {
+        $branchId ??= session('branch_id');
+
+        return \App\Models\DayClosing::where('user_id', $userId)
+            ->where('branch_id', $branchId)
+            ->whereDate('date', $date)
+            ->exists();
+    }
+}
+
 if (!function_exists('branchRetailMarkup')) {
     function branchRetailMarkup(): float
     {

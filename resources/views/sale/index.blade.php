@@ -184,24 +184,26 @@
                                             @if ($sale_invoice->allocations_count > 0)
                                                 <span class="badge badge-success">مسدد فواتير</span>
                                             @endif
-                                            @can('تعديل فاتورة مبيعات')
-                                                @if ($sale_invoice->allocations_count == 0)
-                                                    <a class="btn btn-outline-success btn-sm"
-                                                        href="{{ route('sale_invoice.edit', $sale_invoice->id) }}"
-                                                        title="تعديل">
-                                                        <i class="fa fa-edit"></i>
-                                                    </a>
-                                                @endif
-                                            @endcan
-                                            @can('حذف فاتورة مبيعات')
-                                                @if ($sale_invoice->allocations_count == 0)
-                                                    <a class="modal-effect btn btn-outline-danger btn-sm"
-                                                        data-target="#deleteModal" data-toggle="modal" href="#deleteModal"
-                                                        data-id="{{ $sale_invoice->id }}" title="حذف">
-                                                        <i class="fa fa-trash">
-                                                        </i></a>
-                                                @endif
-                                            @endcan
+                                            @if (! dayIsClosed($sale_invoice->user_id, $sale_invoice->date))
+                                                @can('تعديل فاتورة مبيعات')
+                                                    @if ($sale_invoice->allocations_count == 0)
+                                                        <a class="btn btn-outline-success btn-sm"
+                                                            href="{{ route('sale_invoice.edit', $sale_invoice->id) }}"
+                                                            title="تعديل">
+                                                            <i class="fa fa-edit"></i>
+                                                        </a>
+                                                    @endif
+                                                @endcan
+                                                @can('حذف فاتورة مبيعات')
+                                                    @if ($sale_invoice->allocations_count == 0)
+                                                        <a class="modal-effect btn btn-outline-danger btn-sm"
+                                                            data-target="#deleteModal" data-toggle="modal" href="#deleteModal"
+                                                            data-id="{{ $sale_invoice->id }}" title="حذف">
+                                                            <i class="fa fa-trash">
+                                                            </i></a>
+                                                    @endif
+                                                @endcan
+                                            @endif
                                             @can('تحويل فاتورة مبيعات إلى مردود')
                                                 <a class="btn btn-outline-info btn-sm"
                                                     href="{{ route('sale_invoice.return.create', $sale_invoice->id) }}"

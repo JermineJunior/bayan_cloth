@@ -39,6 +39,10 @@ class SaleInvoiceReturnController extends Controller
 
     public function store(StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
+        if (dayIsClosed(Auth::id(), today())) {
+            return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم، يجب إلغاء الإقفال أولاً']);
+        }
+
         $saleType = $request->input('sale_type') === 'retail' ? 'retail' : 'wholesale';
         $allowedOriginal = [];
 
@@ -215,8 +219,12 @@ class SaleInvoiceReturnController extends Controller
         return view('sale_return.print', compact('sale_invoice_return'));
     }
 
-    public function edit(SaleInvoiceReturn $sale_invoice_return): View
+    public function edit(SaleInvoiceReturn $sale_invoice_return): View|RedirectResponse
     {
+        if (dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date)) {
+            return back()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
         $sale_invoice_return->loadMissing('saleInvoice');
         $customers = Tree4::whereTree3_code(1205)->orWhere('tree3_code','2301')->get();
         $stocks = Stock::get();
@@ -230,6 +238,10 @@ class SaleInvoiceReturnController extends Controller
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoiceReturn $sale_invoice_return): RedirectResponse
     {
+        if (dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date)) {
+            return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
         $originalSaleType = $sale_invoice_return->sale_type ?: 'wholesale';
         $allowedOriginal = $sale_invoice_return->details->mapWithKeys(
             fn ($item) => [$item->product_id . '_' . $item->unit_id => (float) $item->price]
@@ -415,6 +427,10 @@ class SaleInvoiceReturnController extends Controller
 
     public function destroy(SaleInvoiceReturn $sale_invoice_return): RedirectResponse
     {
+        if (dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date)) {
+            return back()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
         foreach ($sale_invoice_return->details as $item) {
             $product = Product::with('stocks', 'units')->find($item->product_id);
             $product_unit = $product->units()->where('unit_id', $item->unit_id)->first();

@@ -159,6 +159,8 @@
                 'طلب شراء من مورد',
                 'فاتورة
                 مبدئية',
+                'إقفال اليوم',
+                'عرض إقفالات اليوم',
                 ])
                 <li class="side-item side-item-category" style="font-weight: bold;"> ادارة الفواتير </li>
             @endcanany
@@ -169,7 +171,9 @@
                 'فاتورة مردودات مشتريات',
                 'فاتورة
                 مبدئية',
-                'طلب شراء من مورد'
+                'طلب شراء من مورد',
+                'إقفال اليوم',
+                'عرض إقفالات اليوم'
                 ])
                 <li class="slide">
                     <a class="side-menu__item" data-toggle="slide" href="{{ url('/' . ($page = '#')) }}"><svg
@@ -182,6 +186,9 @@
                         @can('فاتورة المبيعات')
                             <li><a class="slide-item" href="{{ route('sale_invoice.index') }}"> مبيعات</a></li>
                         @endcan
+                        @canany(['إقفال اليوم', 'عرض إقفالات اليوم'])
+                            <li><a class="slide-item" href="{{ route('day-close.index') }}"> إقفال اليوم </a></li>
+                        @endcanany
                         @can('فاتورة المشتريات')
                             <li><a class="slide-item" href="{{ route('purchase_invoice.index') }}"> مشتريات </a></li>
                         @endcan

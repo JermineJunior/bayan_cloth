@@ -122,20 +122,22 @@
                                                     <i class="fa fa-print"></i>
                                                 </a>
                                             @endcan
-                                            @can('تعديل فاتورة مبيعات')
-                                                <a class="btn btn-outline-success btn-sm"
-                                                    href="{{ route('sale_invoice_return.edit', $sale_invoice_return->id) }}"
-                                                    title="تعديل">
-                                                    <i class="fa fa-edit"></i>
-                                                </a>
-                                            @endcan
-                                            @can('حذف فاتورة مبيعات')
-                                                <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
-                                                    data-toggle="modal" href="#deleteModal"
-                                                    data-id="{{ $sale_invoice_return->id }}" title="حذف">
-                                                    <i class="fa fa-trash">
-                                                    </i></a>
-                                            @endcan
+                                            @if (! dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date))
+                                                @can('تعديل فاتورة مبيعات')
+                                                    <a class="btn btn-outline-success btn-sm"
+                                                        href="{{ route('sale_invoice_return.edit', $sale_invoice_return->id) }}"
+                                                        title="تعديل">
+                                                        <i class="fa fa-edit"></i>
+                                                    </a>
+                                                @endcan
+                                                @can('حذف فاتورة مبيعات')
+                                                    <a class="modal-effect btn btn-outline-danger btn-sm" data-target="#deleteModal"
+                                                        data-toggle="modal" href="#deleteModal"
+                                                        data-id="{{ $sale_invoice_return->id }}" title="حذف">
+                                                        <i class="fa fa-trash">
+                                                        </i></a>
+                                                @endcan
+                                            @endif
                                         </td>
                                     </tr>
                                 @endforeach

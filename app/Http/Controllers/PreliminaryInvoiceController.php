@@ -123,6 +123,10 @@ class PreliminaryInvoiceController extends Controller
 
     public function transform_store(PreliminaryInvoice $preliminaryInvoice, StoreSaleInvoiceReturnRequest $request): RedirectResponse
     {
+        if (dayIsClosed(Auth::id(), today())) {
+            return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم، يجب إلغاء الإقفال أولاً']);
+        }
+
         $hasDeferend = (float) str_replace(',', '', $request->deferend_amount ?? '') > 0;
         $request->validate([
             'due_date' => $hasDeferend

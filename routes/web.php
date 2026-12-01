@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\BankContoller;
 use App\Http\Controllers\BranchController;
 use App\Http\Controllers\DailyContoller;
+use App\Http\Controllers\DayCloseController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SafeController;
@@ -126,6 +127,11 @@ Route::group(
         Route::get(uri: 'invoices/princt/{sale_invoice}', action: [SaleInvoiceContoller::class, 'print'])->name(name: 'sale_invoice.print');
         Route::get(uri: 'sale_invoice/pay/create/{sale_invoice}', action: [SaleInvoiceContoller::class, 'pay_create'])->name(name: 'sale_invoice.pay.create');
         Route::post(uri: 'sale_invoice/pay/store{sale_invoice}', action: [SaleInvoiceContoller::class, 'pay_store'])->name(name: 'sale_invoice.pay.store');
+        // Day Close Route
+        Route::get(uri: 'day-close', action: [DayCloseController::class, 'index'])->name('day-close.index');
+        Route::get(uri: 'day-close/list', action: [DayCloseController::class, 'list'])->name('day-close.list')->middleware('permission:عرض إقفالات اليوم');
+        Route::post(uri: 'day-close/confirm', action: [DayCloseController::class, 'confirm'])->name('day-close.confirm')->middleware('permission:إقفال اليوم');
+        Route::delete(uri: 'day-close/{dayClosing}', action: [DayCloseController::class, 'unconfirm'])->name('day-close.unconfirm')->middleware('permission:إلغاء إقفال اليوم');
         // Supplier Route
         Route::resource(name: 'supplier', controller: SupplierController::class)->except(methods: 'show');
         Route::post(uri: 'addSupplier', action: [SupplierController::class, 'addSupplier'])->name(name: 'add.supplier');

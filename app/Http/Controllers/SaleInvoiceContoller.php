@@ -96,6 +96,10 @@ class SaleInvoiceContoller extends Controller
 
     public function store(StoreSaleInvoiceRequest $request): View|RedirectResponse
     {
+        if (dayIsClosed(Auth::id(), today())) {
+            return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم، يجب إلغاء الإقفال أولاً']);
+        }
+
         $hasDeferend = (float) str_replace(',', '', $request->deferend_amount ?? '') > 0;
         $request->validate([
             'due_date' => $hasDeferend
@@ -287,6 +291,10 @@ class SaleInvoiceContoller extends Controller
 
     public function edit(SaleInvoice $sale_invoice): View|RedirectResponse
     {
+        if (dayIsClosed($sale_invoice->user_id, $sale_invoice->date)) {
+            return back()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
         if ($sale_invoice->allocations()->exists()) {
             return redirect()->route('sale_invoice.index')->withErrors(['error' => 'لا يمكن تعديل هذه الفاتورة لانها مرتبطه بتحصيل فواتير العملاء']);
         }
@@ -310,6 +318,10 @@ class SaleInvoiceContoller extends Controller
 
     public function update(UpdateSaleInvoiceRequest $request, SaleInvoice $sale_invoice): RedirectResponse
     {
+        if (dayIsClosed($sale_invoice->user_id, $sale_invoice->date)) {
+            return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
         $hasDeferend = (float) str_replace(',', '', $request->deferend_amount ?? '') > 0;
         $request->validate([
             'due_date' => $hasDeferend
@@ -510,6 +522,10 @@ class SaleInvoiceContoller extends Controller
 
     public function destroy(SaleInvoice $sale_invoice, Request $request): RedirectResponse
     {
+        if (dayIsClosed($sale_invoice->user_id, $sale_invoice->date)) {
+            return back()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
         if ($sale_invoice->allocations()->exists()) {
             return back()->withErrors(['error' => 'لا يمكن حذف هذه الفاتورة لانها مرتبطه بتحصيل فواتير العملاء']);
         }
@@ -709,6 +725,10 @@ class SaleInvoiceContoller extends Controller
     public function pay_store(SaleInvoice $sale_invoice, Request $request)
     {
         abort_unless(auth()->user()->can('سداد فواتير المبيعات'), 403);
+
+        if (dayIsClosed(Auth::id(), today())) {
+            return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم، يجب إلغاء الإقفال أولاً']);
+        }
 
         if ($request->cash_name == null and $request->bank_name == null) {
             return back()->withErrors('لا يمكنك اتمام العميلة في حالة م ادخلت اسم خزنة او اسم بنك');
