@@ -161,6 +161,7 @@
                 مبدئية',
                 'إقفال اليوم',
                 'عرض إقفالات اليوم',
+                'تأكيد استرداد عمولة المندوب',
                 ])
                 <li class="side-item side-item-category" style="font-weight: bold;"> ادارة الفواتير </li>
             @endcanany
@@ -173,7 +174,8 @@
                 مبدئية',
                 'طلب شراء من مورد',
                 'إقفال اليوم',
-                'عرض إقفالات اليوم'
+                'عرض إقفالات اليوم',
+                'تأكيد استرداد عمولة المندوب'
                 ])
                 <li class="slide">
                     <a class="side-menu__item" data-toggle="slide" href="{{ url('/' . ($page = '#')) }}"><svg
@@ -195,6 +197,11 @@
                         @can('فاتورة مردودات مبيعات')
                             <li><a class="slide-item" href="{{ route('sale_invoice_return.index') }}"> مردودات المبيعات
                                 </a></li>
+                        @endcan
+                        @can('تأكيد استرداد عمولة المندوب')
+                            @if (branchSetting('enable_rep_cut'))
+                                <li><a class="slide-item" href="{{ route('rep-cut-recoveries.index') }}"> استرداد عمولات المرتجعات </a></li>
+                            @endif
                         @endcan
                         @can('فاتورة مردودات مشتريات')
                             <li><a class="slide-item" href="{{ route('purchase_invoice_return.index') }}"> مردودات

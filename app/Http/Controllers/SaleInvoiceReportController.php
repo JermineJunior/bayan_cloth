@@ -465,13 +465,17 @@ class SaleInvoiceReportController extends Controller
             ->get()
             ->keyBy('representative_id');
 
-        $returns = SaleInvoiceReturn::where('branch_id', session('branch_id'))
-            ->whereNotNull('representative_id')
-            ->when($start, fn($query) => $query->whereDate('date', '>=', $start))
-            ->when($end, fn($query) => $query->whereDate('date', '<=', $end))
-            ->when($representativeId, fn($query) => $query->where('representative_id', $representativeId))
-            ->groupBy('representative_id')
-            ->selectRaw('representative_id, SUM(total_amount) as returns_total, SUM(rep_cut_amount) as returns_cut')
+        $returns = SaleInvoiceReturn::query()
+            ->leftJoin('rep_cut_recoveries', function ($join) {
+                $join->on('rep_cut_recoveries.sale_invoice_return_id', '=', 'sale_invoice_returns.id');
+            })
+            ->where('sale_invoice_returns.branch_id', session('branch_id'))
+            ->whereNotNull('sale_invoice_returns.representative_id')
+            ->when($start, fn($query) => $query->whereDate('sale_invoice_returns.date', '>=', $start))
+            ->when($end, fn($query) => $query->whereDate('sale_invoice_returns.date', '<=', $end))
+            ->when($representativeId, fn($query) => $query->where('sale_invoice_returns.representative_id', $representativeId))
+            ->groupBy('sale_invoice_returns.representative_id')
+            ->selectRaw('sale_invoice_returns.representative_id, SUM(sale_invoice_returns.total_amount) as returns_total, SUM(sale_invoice_returns.rep_cut_amount) as returns_cut, SUM(CASE WHEN rep_cut_recoveries.id IS NOT NULL THEN rep_cut_recoveries.amount ELSE 0 END) as returns_cut_recovered')
             ->get()
             ->keyBy('representative_id');
 
@@ -488,6 +492,8 @@ class SaleInvoiceReportController extends Controller
             $return = $returns->get($id);
             $salesCut = $repCutEnabled ? (float) ($sale->sales_cut ?? 0) : 0;
             $returnsCut = $repCutEnabled ? (float) ($return->returns_cut ?? 0) : 0;
+            $returnsCutRecovered = $repCutEnabled ? round((float) ($return->returns_cut_recovered ?? 0), 2) : 0;
+            $returnsCutPending = $repCutEnabled ? round($returnsCut - $returnsCutRecovered, 2) : 0;
 
             return (object) [
                 'representative_id' => $id,
@@ -496,6 +502,8 @@ class SaleInvoiceReportController extends Controller
                 'returns_total' => (float) ($return->returns_total ?? 0),
                 'sales_cut' => $salesCut,
                 'returns_cut' => $returnsCut,
+                'returns_cut_recovered' => $returnsCutRecovered,
+                'returns_cut_pending' => $returnsCutPending,
                 'net_cut' => $salesCut - $returnsCut,
             ];
         })->sortBy('representative_name')->values();

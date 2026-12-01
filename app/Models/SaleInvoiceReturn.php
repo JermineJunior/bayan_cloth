@@ -6,6 +6,7 @@ use App\Models\Concerns\VisibleToOwner;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class SaleInvoiceReturn extends Model
 {
@@ -46,6 +47,11 @@ class SaleInvoiceReturn extends Model
     public function representative(): BelongsTo
     {
         return $this->belongsTo(Tree4::class, 'representatvie_id');
+    }
+
+    public function repCutRecovery(): HasOne
+    {
+        return $this->hasOne(RepCutRecovery::class);
     }
 
     public function branch(): BelongsTo

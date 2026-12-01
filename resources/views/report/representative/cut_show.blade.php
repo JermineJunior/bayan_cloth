@@ -74,6 +74,8 @@
                                                     <th style="font-size:14px">إجمالي المرتجعات</th>
                                                     <th style="font-size:14px">عمولة المبيعات</th>
                                                     <th style="font-size:14px">عمولة المرتجعات</th>
+                                                    <th style="font-size:14px">عمولة مرتجعات مستردة</th>
+                                                    <th style="font-size:14px">عمولة مرتجعات غير مستردة</th>
                                                     <th style="font-size:14px">صافي العمولة</th>
                                                 </tr>
                                             </thead>
@@ -90,12 +92,16 @@
                                                             {{ $curencey->symbol }}</td>
                                                         <td>{{ number_format($row->returns_cut / $amount, 2) }}
                                                             {{ $curencey->symbol }}</td>
+                                                        <td>{{ number_format($row->returns_cut_recovered / $amount, 2) }}
+                                                            {{ $curencey->symbol }}</td>
+                                                        <td>{{ number_format($row->returns_cut_pending / $amount, 2) }}
+                                                            {{ $curencey->symbol }}</td>
                                                         <td>{{ number_format($row->net_cut / $amount, 2) }}
                                                             {{ $curencey->symbol }}</td>
                                                     </tr>
                                                 @empty
                                                     <tr>
-                                                        <td colspan="7" class="text-center">لا توجد بيانات في هذه الفترة</td>
+                                                        <td colspan="9" class="text-center">لا توجد بيانات في هذه الفترة</td>
                                                     </tr>
                                                 @endforelse
                                             </tbody>
@@ -110,6 +116,10 @@
                                                         <td>{{ number_format($rows->sum('sales_cut') / $amount, 2) }}
                                                             {{ $curencey->symbol }}</td>
                                                         <td>{{ number_format($rows->sum('returns_cut') / $amount, 2) }}
+                                                            {{ $curencey->symbol }}</td>
+                                                        <td>{{ number_format($rows->sum('returns_cut_recovered') / $amount, 2) }}
+                                                            {{ $curencey->symbol }}</td>
+                                                        <td>{{ number_format($rows->sum('returns_cut_pending') / $amount, 2) }}
                                                             {{ $curencey->symbol }}</td>
                                                         <td>{{ number_format($rows->sum('net_cut') / $amount, 2) }}
                                                             {{ $curencey->symbol }}</td>

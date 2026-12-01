@@ -72,7 +72,7 @@
 
                     <div class="col-sm-6 col-md-4 col-xl-12 mg-t-20">
                         <div class="d-flex justify-content-between gap-2">
-                            @can('اضافة فاتورة مردودات مبيعات')
+                           {{--  @can('اضافة فاتورة مردودات مبيعات')
                                 <div class="d-flex gap-2">
                                     <a class="btn btn-primary" href="{{ route('sale_invoice_return.create', ['type' => 'wholesale']) }}"><i
                                             class="fa fa-plus"> </i>&nbsp;&nbsp;بيع جملة
@@ -81,7 +81,7 @@
                                             class="fa fa-plus"> </i>&nbsp;&nbsp;بيع قطاعي
                                         </i></a>
                                 </div>
-                            @endcan
+                            @endcan --}}
 
                             <a href="javascript:history.back()" class="btn btn-warning">
                                 <i class="fa fa-arrow-right"></i>&nbsp;&nbsp;رجوع
@@ -111,6 +111,9 @@
                                         <td>{{ $loop->iteration }}</td>
                                         <td>{{ $sale_invoice_return->invoice_number }}
                                             <span class="badge {{ $sale_invoice_return->sale_type === 'retail' ? 'badge-info' : 'badge-secondary' }}">{{ $sale_invoice_return->sale_type === 'retail' ? 'قطاعي' : 'جملة' }}</span>
+                                            @if ($sale_invoice_return->rep_cut_recovered)
+                                                <span class="badge badge-warning">تم استرداد العمولة</span>
+                                            @endif
                                         </td>
                                         <td>{{ $sale_invoice_return->date }}</td>
                                         <td>{{ $sale_invoice_return->customer->tree4_name ?? '-' }}</td>
@@ -122,7 +125,7 @@
                                                     <i class="fa fa-print"></i>
                                                 </a>
                                             @endcan
-                                            @if (! dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date))
+                                            @if (! dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date) && ! $sale_invoice_return->rep_cut_recovered)
                                                 @can('تعديل فاتورة مبيعات')
                                                     <a class="btn btn-outline-success btn-sm"
                                                         href="{{ route('sale_invoice_return.edit', $sale_invoice_return->id) }}"

@@ -7,6 +7,7 @@ use App\Http\Controllers\BranchController;
 use App\Http\Controllers\DailyContoller;
 use App\Http\Controllers\DayCloseController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\RepCutRecoveryController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\SafeController;
 use App\Http\Controllers\UnitController;
@@ -132,6 +133,10 @@ Route::group(
         Route::get(uri: 'day-close/list', action: [DayCloseController::class, 'list'])->name('day-close.list')->middleware('permission:عرض إقفالات اليوم');
         Route::post(uri: 'day-close/confirm', action: [DayCloseController::class, 'confirm'])->name('day-close.confirm')->middleware('permission:إقفال اليوم');
         Route::delete(uri: 'day-close/{dayClosing}', action: [DayCloseController::class, 'unconfirm'])->name('day-close.unconfirm')->middleware('permission:إلغاء إقفال اليوم');
+        // Rep Cut Recovery Route
+        Route::get(uri: 'rep-cut-recoveries', action: [RepCutRecoveryController::class, 'index'])->name('rep-cut-recoveries.index')->middleware('permission:تأكيد استرداد عمولة المندوب');
+        Route::post(uri: 'rep-cut-recoveries/{sale_invoice_return}', action: [RepCutRecoveryController::class, 'confirm'])->name('rep-cut-recoveries.confirm')->middleware('permission:تأكيد استرداد عمولة المندوب');
+        Route::delete(uri: 'rep-cut-recoveries/{repCutRecovery}', action: [RepCutRecoveryController::class, 'unconfirm'])->name('rep-cut-recoveries.unconfirm')->middleware('permission:إلغاء تأكيد استرداد العمولة');
         // Supplier Route
         Route::resource(name: 'supplier', controller: SupplierController::class)->except(methods: 'show');
         Route::post(uri: 'addSupplier', action: [SupplierController::class, 'addSupplier'])->name(name: 'add.supplier');

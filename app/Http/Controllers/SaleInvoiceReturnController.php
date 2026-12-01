@@ -21,7 +21,11 @@ class SaleInvoiceReturnController extends Controller
 {
     public function index()
     {
-        $sale_invoice_returns = SaleInvoiceReturn::visible()->where('branch_id', session('branch_id'))->orderByDesc('invoice_number')->get();
+        $sale_invoice_returns = SaleInvoiceReturn::visible()
+            ->where('branch_id', session('branch_id'))
+            ->withExists(['repCutRecovery as rep_cut_recovered'])
+            ->orderByDesc('invoice_number')
+            ->get();
         return view('sale_return.index', compact('sale_invoice_returns'));
     }
     public function create(Request $request): View
@@ -225,6 +229,10 @@ class SaleInvoiceReturnController extends Controller
             return back()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
         }
 
+        if ($this->repCutRecovered($sale_invoice_return)) {
+            return back()->withErrors(['error' => 'تم تأكيد استرداد عمولة هذا المردود، يجب إلغاء التأكيد أولاً']);
+        }
+
         $sale_invoice_return->loadMissing('saleInvoice');
         $customers = Tree4::whereTree3_code(1205)->orWhere('tree3_code','2301')->get();
         $stocks = Stock::get();
@@ -240,6 +248,10 @@ class SaleInvoiceReturnController extends Controller
     {
         if (dayIsClosed($sale_invoice_return->user_id, $sale_invoice_return->date)) {
             return back()->withInput()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
+        }
+
+        if ($this->repCutRecovered($sale_invoice_return)) {
+            return back()->withInput()->withErrors(['error' => 'تم تأكيد استرداد عمولة هذا المردود، يجب إلغاء التأكيد أولاً']);
         }
 
         $originalSaleType = $sale_invoice_return->sale_type ?: 'wholesale';
@@ -431,6 +443,10 @@ class SaleInvoiceReturnController extends Controller
             return back()->withErrors(['error' => 'تم إقفال اليوم لهذه الفاتورة، يجب إلغاء الإقفال أولاً']);
         }
 
+        if ($this->repCutRecovered($sale_invoice_return)) {
+            return back()->withErrors(['error' => 'تم تأكيد استرداد عمولة هذا المردود، يجب إلغاء التأكيد أولاً']);
+        }
+
         foreach ($sale_invoice_return->details as $item) {
             $product = Product::with('stocks', 'units')->find($item->product_id);
             $product_unit = $product->units()->where('unit_id', $item->unit_id)->first();
@@ -444,6 +460,11 @@ class SaleInvoiceReturnController extends Controller
 
         $sale_invoice_return->delete();
         return back()->with('success_deleted', 'تم الحذف بنجاح ');
+    }
+
+    private function repCutRecovered(SaleInvoiceReturn $sale_invoice_return): bool
+    {
+        return $sale_invoice_return->repCutRecovery()->exists();
     }
 
     private function restriction($tree_id, $tree4_code, $madin, $dain, $constant_number, $sale_invoice_return, $node, $date, $transactionNo = null): Restriction
