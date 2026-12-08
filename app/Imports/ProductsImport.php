@@ -54,7 +54,7 @@ class ProductsImport implements ToCollection
             // }
 
             // ✅ الحفظ الفعلي
-            Product::create([
+            $product = Product::create([
                 'barcode' => $row[0],
                 'name' => $row[1],
                 'name_en' => $row[2],
@@ -64,6 +64,32 @@ class ProductsImport implements ToCollection
                 // EXPIRY-HIDDEN
                 // 'expire_date' => $expireDate,
             ]);
+
+            if ($unit) {
+                $product->units()->syncWithoutDetaching([
+                    $unit->id => [
+                        'price' => 0,
+                        'conversion_factor' => 1,
+                        'price_purchase' => 0,
+                        'rep_cut' => 0,
+                        'retail_rep_cut' => 0,
+                    ],
+                ]);
+
+                $stocks = \App\Models\Stock::withoutGlobalScopes()->get();
+                foreach ($stocks as $stock) {
+                    $exists = \Illuminate\Support\Facades\DB::table('product_stocks')
+                        ->where('product_id', $product->id)
+                        ->where('stock_id', $stock->id)
+                        ->exists();
+                    if (!$exists) {
+                        $product->stocks()->attach($stock->id, [
+                            'quantity' => 0,
+                            'unit_stock' => $unit->id,
+                        ]);
+                    }
+                }
+            }
         }
     }
 }

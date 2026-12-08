@@ -98,12 +98,13 @@ class ProductController extends Controller
             $product->units()->attach($units);
 
             $stocks = Stock::withoutGlobalScopes()->get(); //TODO:
+            $firstUnitId = $product->units()->first()?->pivot->unit_id;
 
             // إدراج بيانات المخازن لكل المخازن المرتبطة بالمنتج
             foreach ($stocks as $stock) {
                 $product->stocks()->attach($stock->id, [
                     'quantity' => 0,
-                    'unit_stock' => $product->units()->first()->pivot->unit_id,
+                    'unit_stock' => $firstUnitId,
                 ]);
             }
 
@@ -203,13 +204,15 @@ class ProductController extends Controller
              * =============================== */
             if ($product->stocks()->withoutGlobalScopes()->count() === 0) {
                 $stocks = Stock::withoutGlobalScopes()->get();
-                $firstUnit = $product->units()->first();
+                $firstUnitId = $product->units()->first()?->pivot->unit_id;
 
-                foreach ($stocks as $stock) {
-                    $product->stocks()->attach($stock->id, [
-                        'quantity' => 0,
-                        'unit_stock' => $firstUnit?->pivot->unit_id,
-                    ]);
+                if ($firstUnitId) {
+                    foreach ($stocks as $stock) {
+                        $product->stocks()->attach($stock->id, [
+                            'quantity' => 0,
+                            'unit_stock' => $firstUnitId,
+                        ]);
+                    }
                 }
             }
 
@@ -400,18 +403,21 @@ class ProductController extends Controller
 
     public function opening_store(Request $request): RedirectResponse
     {
+        $request->merge(['qty' => array_map(fn ($q) => str_replace(',', '', $q), (array) $request->qty)]);
+
+        $request->validate([
+            'product_id' => 'required|array',
+            'product_id.*' => 'exists:products,id',
+            'unit_id' => 'required|array',
+            'unit_id.*' => 'exists:units,id',
+            'stock_id' => 'required|array',
+            'stock_id.*' => ['required', Rule::exists('branch_stock', 'stock_id')->where('branch_id', session('branch_id'))],
+            'qty' => 'required|array',
+            'qty.*' => 'numeric',
+        ]);
+
         try {
             DB::beginTransaction();
-            $request->validate([
-                'product_id' => 'required|array',
-                'product_id.*' => 'exists:products,id',
-                'unit_id' => 'required|array',
-                'unit_id.*' => 'exists:units,id',
-                'stock_id' => 'required|array',
-                'stock_id.*' => ['required', Rule::exists('branch_stock', 'stock_id')->where('branch_id', session('branch_id'))],
-                'qty' => 'required|array',
-                'qty.*' => 'numeric',
-            ]);
 
             $product_ids = array_values($request->product_id);
             $unit_ids = array_values($request->unit_id);
@@ -462,17 +468,17 @@ class ProductController extends Controller
                 $stockId = $entry['stock_id'];
 
                 if (!in_array($unitId, $unitIds)) {
-                    return redirect()
-                        ->route('product.index')
-                        ->withErrors(['error' => 'خطأ! بعض الوحدات غير موجودة للمنتج.']);
+                    DB::rollBack();
+                    return back()->withErrors(['error' => 'خطأ! بعض الوحدات غير موجودة للمنتج.']);
                 }
 
                 $conversion_factor = $units[$unitId]['conversion_factor'] ?? 1;
                 $new_quantity = $quantity * $conversion_factor;
 
-                // تحديث المنتج في المخزن (نضع الكمية مباشرة)
-                $product->stocks()->updateExistingPivot($stockId, [
-                    'quantity' => $stock->pivot->quantity + $new_quantity,
+                $current = $stock?->pivot->quantity ?? 0;
+                $firstUnitId = $product->units()->first()?->pivot->unit_id;
+                $product->stocks()->syncWithoutDetaching([
+                    $stockId => ['quantity' => $current + $new_quantity, 'unit_stock' => $stock?->pivot->unit_stock ?? $firstUnitId],
                 ]);
 
                 $stock_details[] = [
@@ -495,7 +501,8 @@ class ProductController extends Controller
             return redirect()->back()->with('success_created', 'تمت الإضافة بنجاح');
         } catch (\Exception $e) {
             DB::rollBack();
-            return back()->withErrors('حدث خطا ما ');
+            report($e);
+            return back()->withErrors(['error' => 'حدث خطا ما' . (config('app.debug') ? ': ' . $e->getMessage() : '')]);
         }
     }
 

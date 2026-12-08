@@ -36,10 +36,15 @@ class StockController extends Controller
         $stock->branches()->sync($request->branches);
         $products = Product::get();
         foreach ($products as $product) {
-            if ($product->stocks()->withoutGlobalScopes()->count() > 0) {
+            $firstUnitId = $product->units()->first()?->pivot->unit_id;
+            if (!$firstUnitId) {
+                continue;
+            }
+            $exists = $product->stocks()->withoutGlobalScopes()->where('stock_id', $stock->id)->exists();
+            if (!$exists) {
                 $product->stocks()->attach($stock->id, [
                     'quantity' => 0,
-                    'unit_stock' => $product->units()->first()->pivot->unit_id ?? 0,
+                    'unit_stock' => $firstUnitId,
                 ]);
             }
         }

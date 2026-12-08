@@ -40,6 +40,25 @@
             <div class="col-md-8">
                 <div class="card">
                     <div class="card-body">
+                        @if ($errors->any())
+                            <div class="alert alert-outline-danger" role="alert">
+                                <button aria-label="Close" class="close" data-dismiss="alert" type="button">
+                                    <span aria-hidden="true">&times;</span></button>
+                                @foreach ($errors->all() as $error)
+                                    <strong>خطأ!</strong> {{ $error }} <br />
+                                @endforeach
+                            </div>
+                        @endif
+                        @if (session()->has('success_created'))
+                            <script>
+                                window.onload = function() {
+                                    notif({
+                                        msg: " تم حفط البيانات بنجاح",
+                                        type: "success"
+                                    })
+                                }
+                            </script>
+                        @endif
                         <input type="text" id="add-product" class="form-control mb-4"
                             placeholder="قم بالبحث عن طريق الباركود أو الاسم">
                         <div id="error-message" class="error-message"></div>
